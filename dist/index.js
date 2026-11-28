@@ -1778,10 +1778,10 @@ function toNumber(v) {
   const n = typeof v === "number" ? v : Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
-function fmt(n, locale, minDigits = 0) {
+function fmt(n, locale, fractionDigits) {
   return new Intl.NumberFormat(locale === "ru" ? "ru-RU" : "en-US", {
-    minimumFractionDigits: minDigits,
-    maximumFractionDigits: Math.max(minDigits, 2)
+    minimumFractionDigits: fractionDigits ?? 0,
+    maximumFractionDigits: fractionDigits ?? 1
   }).format(n);
 }
 function enumLabel(value, locale) {
@@ -1795,9 +1795,9 @@ function buildSpecRows(d, locale) {
   const push = (key, value) => {
     if (value) rows.push({ key, label: L[key], value });
   };
-  const withUnit = (v, unit, minDigits) => {
+  const withUnit = (v, unit, digits) => {
     const n = toNumber(v);
-    return n === null ? null : `${fmt(n, locale, minDigits)}\xA0${U[unit]}`;
+    return n === null ? null : `${fmt(n, locale, digits)}\xA0${U[unit]}`;
   };
   const battery = withUnit(d.battery_kwh, "kwh");
   let engine;

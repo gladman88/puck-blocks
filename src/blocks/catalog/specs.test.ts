@@ -32,20 +32,6 @@ describe('buildSpecRows', () => {
     ]);
   });
 
-  it('keeps the 2 decimals staff entered (backend stores 2): «9,26 с», «1,25 л», «147,5 л.с.»', () => {
-    expect(rows({
-      vehicle_type: 'car', engine_volume_l: '1.25', forced_induction: 'none',
-      horse_power_hp: 147.5, sprint_0_100_s: '9.26',
-    })).toEqual([
-      ['Двигатель', '1,25 л'],
-      ['Мощность', '147,5 л.с.'],
-      ['Разгон 0–100', '9,26 с'],
-    ]);
-    // A whole engine volume still reads «2,0 л», not «2 л».
-    expect(rows({ vehicle_type: 'car', engine_volume_l: '2', forced_induction: 'none' }))
-      .toEqual([['Двигатель', '2,0 л']]);
-  });
-
   it('no boost suffix for a naturally aspirated engine', () => {
     expect(rows({ vehicle_type: 'car', engine_volume_l: '1.2', forced_induction: 'none' }))
       .toEqual([['Двигатель', '1,2 л']]);

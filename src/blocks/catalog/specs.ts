@@ -126,13 +126,10 @@ function toNumber(v: Num): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** Number for a spec row. Up to 2 decimals — the value the staff entered
- * (backend keeps 2 since fleet 0291: «4,75 с», «1,25 л»); rounding to 1 made the
- * site say «9,3 с» while the bot said «9,26». `minDigits` keeps «2,0 л» for engines. */
-function fmt(n: number, locale: Locale, minDigits = 0): string {
+function fmt(n: number, locale: Locale, fractionDigits?: number): string {
   return new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', {
-    minimumFractionDigits: minDigits,
-    maximumFractionDigits: Math.max(minDigits, 2),
+    minimumFractionDigits: fractionDigits ?? 0,
+    maximumFractionDigits: fractionDigits ?? 1,
   }).format(n);
 }
 
@@ -150,10 +147,10 @@ export function buildSpecRows(d: VehicleSpecs, locale: Locale): SpecRow[] {
   const push = (key: string, value: string | null) => {
     if (value) rows.push({ key, label: L[key], value });
   };
-  const withUnit = (v: Num, unit: string, minDigits?: number) => {
+  const withUnit = (v: Num, unit: string, digits?: number) => {
     const n = toNumber(v);
     // Non-breaking space: «258 л.с.» must not wrap between the number and the unit.
-    return n === null ? null : `${fmt(n, locale, minDigits)}\u00a0${U[unit]}`;
+    return n === null ? null : `${fmt(n, locale, digits)}\u00a0${U[unit]}`;
   };
 
   const battery = withUnit(d.battery_kwh, 'kwh');
