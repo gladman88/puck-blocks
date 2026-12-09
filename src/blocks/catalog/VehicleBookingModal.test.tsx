@@ -1856,6 +1856,9 @@ describe('VehicleBookingModal — specs from typed fields (CD-114)', () => {
   });
 
   it('prices tab uses pricing_seasons', async () => {
+    // «is-now» marks the season of today — pin today inside November (CD-173).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-15T05:00:00Z'));
     renderModal(
       {
         ...pricingDetail,
@@ -1885,6 +1888,7 @@ describe('VehicleBookingModal — specs from typed fields (CD-114)', () => {
     // pricing_table is not shown when the seasons are there; the season name never is.
     expect(within(panel).queryByText('15–27')).toBeNull();
     expect(screen.queryByText(/Ноябрь/)).toBeNull();
+    vi.useRealTimers();
   });
 
   it('prices tab falls back to pricing_table', async () => {
