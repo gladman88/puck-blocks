@@ -468,13 +468,16 @@ interface VehicleBookingModalProps {
      *  pressed («‹ Назад» still leads to the vehicle screen). */
     initialStep?: 'detail' | 'booking';
     onClose: () => void;
+    /** Model page of the vehicle — the window title links there (marketing site
+     *  only; the standalone catalog and the FMS pass nothing). */
+    modelHref?: string;
 }
 /**
  * Vehicle detail + booking modal — mirrors frontend_catalog's flow, reusing the
  * SAME backend endpoints: GET /catalog/vehicles/{id}/ and
  * POST /catalog/booking-requests/. Rendered in a portal to document.body.
  */
-declare function VehicleBookingModal({ vehicle, apiBase, locale, botUsername, googleMapsApiKey, referralCode, telegramUser, onTelegramLink, initialFrom, initialTo, unitIds, initialStep, onClose, }: VehicleBookingModalProps): react.ReactPortal;
+declare function VehicleBookingModal({ vehicle, apiBase, locale, botUsername, googleMapsApiKey, referralCode, telegramUser, onTelegramLink, initialFrom, initialTo, unitIds, initialStep, onClose, modelHref, }: VehicleBookingModalProps): react.ReactPortal;
 
 type CatalogSortOption = 'default' | 'price_asc' | 'price_desc';
 /**
@@ -906,13 +909,15 @@ interface CardPriceOverlayProps {
 }
 declare function CardPriceOverlay({ statusText, statusTone, prices, minPricePerDay, strings: t, dimmed, statusSlot, }: CardPriceOverlayProps): react.JSX.Element;
 /** Name + «год · категория» — top of the card photo and of the window cover. */
-declare function CardTitle({ name, year, categoryName, stepTitle, }: {
+declare function CardTitle({ name, year, categoryName, stepTitle, href, }: {
     name: string;
     year: number | null | undefined;
     categoryName: string | null;
     /** The window's «детали» step: the name is the step title that takes focus
      *  on a step change (VehicleBookingModal). */
     stepTitle?: boolean;
+    /** Link of the name to the model page (the window on the marketing site). */
+    href?: string;
 }): react.JSX.Element;
 
 /**

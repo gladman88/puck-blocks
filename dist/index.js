@@ -1807,7 +1807,8 @@ function CardTitle({
   name,
   year,
   categoryName,
-  stepTitle = false
+  stepTitle = false,
+  href
 }) {
   return /* @__PURE__ */ jsxs("div", { className: "sb-vcard__title", children: [
     /* @__PURE__ */ jsx(
@@ -1816,7 +1817,7 @@ function CardTitle({
         className: "sb-vcard__name",
         tabIndex: stepTitle ? -1 : void 0,
         "data-step-title": stepTitle ? "" : void 0,
-        children: name
+        children: href ? /* @__PURE__ */ jsx("a", { className: "sb-vcard__name-link", href, children: name }) : name
       }
     ),
     year || categoryName ? /* @__PURE__ */ jsxs("p", { className: "sb-vcard__sub", children: [
@@ -2372,7 +2373,8 @@ function VehicleBookingModal({
   initialTo,
   unitIds,
   initialStep = "detail",
-  onClose
+  onClose,
+  modelHref
 }) {
   const t = S2[locale];
   const [detail, setDetail] = useState(null);
@@ -3061,7 +3063,8 @@ function VehicleBookingModal({
                     name: d.display_name,
                     year: d.year,
                     categoryName: d.category ? categoryLabel(d.category, locale) : null,
-                    stepTitle: true
+                    stepTitle: true,
+                    href: modelHref
                   }
                 ) }),
                 gallery.length > 1 ? /* @__PURE__ */ jsxs(Fragment, { children: [
@@ -4446,6 +4449,7 @@ function VehicleCatalog({
         initialFrom: filters.availableFrom,
         initialTo: filters.availableTo,
         unitIds: selectedUnitIds,
+        modelHref: showFilters ? void 0 : vehicleModelHref(selected, locale),
         onClose: () => setSelected(null)
       }
     ) : null
@@ -5936,6 +5940,7 @@ function ModelGrid({
         vehicle: open.vehicle,
         unitIds: open.units.map((u) => u.id),
         locale,
+        modelHref: vehicleModelHref(open.vehicle, locale),
         onClose: () => setOpen(null)
       }
     ) : null

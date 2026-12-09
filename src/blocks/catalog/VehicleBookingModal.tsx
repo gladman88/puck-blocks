@@ -491,6 +491,9 @@ export interface VehicleBookingModalProps {
    *  pressed («‹ Назад» still leads to the vehicle screen). */
   initialStep?: 'detail' | 'booking';
   onClose: () => void;
+  /** Model page of the vehicle — the window title links there (marketing site
+   *  only; the standalone catalog and the FMS pass nothing). */
+  modelHref?: string;
 }
 
 /** What the success screen shows — fixed when the request is sent. */
@@ -544,6 +547,7 @@ export function VehicleBookingModal({
   unitIds,
   initialStep = 'detail',
   onClose,
+  modelHref,
 }: VehicleBookingModalProps) {
   const t = S[locale];
   const [detail, setDetail] = useState<CatalogVehicleDetail | null>(null);
@@ -1522,6 +1526,7 @@ export function VehicleBookingModal({
                     year={d.year}
                     categoryName={d.category ? categoryLabel(d.category, locale) : null}
                     stepTitle
+                    href={modelHref}
                   />
                 </div>
                 {gallery.length > 1 ? (

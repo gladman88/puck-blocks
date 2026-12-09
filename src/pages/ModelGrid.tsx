@@ -96,6 +96,7 @@ export function ModelGrid({
           vehicle={open.vehicle}
           unitIds={open.units.map((u) => u.id)}
           locale={locale}
+          modelHref={vehicleModelHref(open.vehicle, locale)}
           onClose={() => setOpen(null)}
         />
       ) : null}

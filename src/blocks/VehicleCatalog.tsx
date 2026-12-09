@@ -785,6 +785,7 @@ export function VehicleCatalog({
           initialFrom={filters.availableFrom}
           initialTo={filters.availableTo}
           unitIds={selectedUnitIds}
+          modelHref={showFilters ? undefined : vehicleModelHref(selected, locale)}
           onClose={() => setSelected(null)}
         />
       ) : null}

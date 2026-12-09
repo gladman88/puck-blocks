@@ -131,6 +131,7 @@ export function CardTitle({
   year,
   categoryName,
   stepTitle = false,
+  href,
 }: {
   name: string;
   year: number | null | undefined;
@@ -138,6 +139,8 @@ export function CardTitle({
   /** The window's «детали» step: the name is the step title that takes focus
    *  on a step change (VehicleBookingModal). */
   stepTitle?: boolean;
+  /** Link of the name to the model page (the window on the marketing site). */
+  href?: string;
 }) {
   return (
     <div className="sb-vcard__title">
@@ -146,7 +149,13 @@ export function CardTitle({
         tabIndex={stepTitle ? -1 : undefined}
         data-step-title={stepTitle ? '' : undefined}
       >
-        {name}
+        {href ? (
+          <a className="sb-vcard__name-link" href={href}>
+            {name}
+          </a>
+        ) : (
+          name
+        )}
       </h3>
       {year || categoryName ? (
         <p className="sb-vcard__sub">
