@@ -3,6 +3,7 @@ import { Section } from '../components/Section';
 import { VehicleBookingModal, type TelegramCatalogUser } from './catalog/VehicleBookingModal';
 import { VehicleCard } from './catalog/VehicleCard';
 import { pluralDays } from './catalog/dates';
+import type { SiteNav } from './Footer';
 import { FilterBar, defaultFilterState, type CatalogFilterState } from './catalog/FilterBar';
 
 export type { TelegramCatalogUser } from './catalog/VehicleBookingModal';
@@ -201,6 +202,7 @@ export const STRINGS = {
     units: (n: number, kind: CatalogVehicle['vehicle_type'] = 'car') => pluralUnits(n, kind, 'ru'),
     viewAll: 'Смотреть весь каталог',
     empty: 'Нет доступных вариантов',
+    allInCategory: (label: string) => `Все ${label.toLowerCase()} →`,
     loading: 'Загрузка…',
     error: 'Не удалось загрузить каталог',
     // Filter bar (showFilters=true only) — parity with frontend_catalog i18n.
@@ -242,6 +244,7 @@ export const STRINGS = {
     units: (n: number, kind: CatalogVehicle['vehicle_type'] = 'car') => pluralUnits(n, kind, 'en'),
     viewAll: 'View full catalog',
     empty: 'No vehicles available',
+    allInCategory: (label: string) => `All ${label} →`,
     loading: 'Loading…',
     error: 'Failed to load catalog',
     cars: 'Cars',
@@ -388,7 +391,7 @@ export function orderCatalogCards<
 }
 
 type PuckInjected = {
-  puck?: { metadata?: { locale?: string; catalogPreload?: CatalogPreload } };
+  puck?: { metadata?: { locale?: string; catalogPreload?: CatalogPreload; siteNav?: SiteNav } };
 };
 
 /** Preselected category tab for a fresh vehicle list (must be present AND
@@ -433,6 +436,8 @@ export function VehicleCatalog({
 }: VehicleCatalogProps & PuckInjected) {
   const locale: 'ru' | 'en' = localeProp ?? (puck?.metadata?.locale === 'en' ? 'en' : 'ru');
   const t = STRINGS[locale];
+  const siteNav = puck?.metadata?.siteNav;
+  const section = vehicleType === 'motorcycle' ? 'bikes' : 'cars';
 
   // Host-provided SSR preload (see CatalogPreload). Filter mode ignores it —
   // the filtered fetch is driven by client-side state by construction. Seeding
@@ -667,9 +672,33 @@ export function VehicleCatalog({
     return [selected.id, ...rest];
   }, [selected, vehicles]);
 
+  // «Все <категория> →» — link to the category page (site only, tab mode,
+  // a chosen category that has a page).
+  const siteCat =
+    siteNav && !showFilters && activeCat
+      ? (siteNav.categories ?? []).find((c) => c.id === activeCat && c.section === section)
+      : undefined;
+  const allLink =
+    siteNav && siteCat
+      ? {
+          href: `/${siteNav.locale}/${section}/${siteCat.slug}`,
+          label: categoryLabel({ name: siteCat.name, name_en: siteCat.name_en ?? undefined }, locale),
+        }
+      : null;
+
   return (
     <Section className="sb-vcatalog" id={anchorId || undefined}>
-      {heading ? <h2 className="sb-h2">{heading}</h2> : null}
+      {heading ? (
+        <h2 className="sb-h2">
+          {siteNav ? (
+            <a className="sb-h2__link" href={`/${siteNav.locale}/${section}`}>
+              {heading}
+            </a>
+          ) : (
+            heading
+          )}
+        </h2>
+      ) : null}
 
       {showFilters ? (
         <FilterBar
@@ -736,6 +765,12 @@ export function VehicleCatalog({
             ))}
           </div>
         ))}
+
+      {allLink ? (
+        <a className="sb-catalog__all" href={allLink.href}>
+          {t.allInCategory(allLink.label)}
+        </a>
+      ) : null}
 
       {selected ? (
         <VehicleBookingModal

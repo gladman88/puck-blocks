@@ -813,3 +813,78 @@ describe('VehicleCatalog — showFilters=true (standalone catalog)', () => {
     expect(vehiclesCallsAfter - vehiclesCallsBefore).toBe(1);
   });
 });
+
+describe('site links', () => {
+  const bike = { ...vehicle, id: 'b1', vehicle_type: 'motorcycle' as const };
+  const nav = (over: Record<string, unknown> = {}) => ({
+    locale: 'ru' as const,
+    categories: [{ id: 'c1', section: 'cars' as const, slug: 'premium', name: 'Премиум' }],
+    ...over,
+  });
+  const meta = (siteNav?: unknown) => ({ metadata: { siteNav } }) as never;
+
+  it('heading links to the section page with siteNav', async () => {
+    stubFetch([cat], [vehicle]);
+    const { container, findByText } = render(
+      <VehicleCatalog vehicleType="car" heading="Авто" puck={meta(nav())} />,
+    );
+    await findByText('BMW Z4');
+    const a = container.querySelector<HTMLAnchorElement>('h2.sb-h2 a.sb-h2__link');
+    expect(a?.getAttribute('href')).toBe('/ru/cars');
+    expect(a?.textContent).toBe('Авто');
+  });
+
+  it('heading is plain without siteNav', async () => {
+    stubFetch([cat], [vehicle]);
+    const { container, findByText } = render(<VehicleCatalog vehicleType="car" heading="Авто" />);
+    await findByText('BMW Z4');
+    expect(container.querySelector('h2.sb-h2')?.innerHTML).toBe('Авто');
+    expect(container.querySelector('.sb-h2__link')).toBeNull();
+  });
+
+  it('shows «Все …» link for active category with a page', async () => {
+    stubFetch([cat], [vehicle]);
+    const { container, findByText } = render(
+      <VehicleCatalog vehicleType="car" puck={meta(nav())} />,
+    );
+    await findByText('BMW Z4');
+    fireEvent.click(screen.getByRole('button', { name: 'Премиум' }));
+    const a = container.querySelector<HTMLAnchorElement>('a.sb-catalog__all');
+    expect(a?.getAttribute('href')).toBe('/ru/cars/premium');
+    expect(a?.textContent).toBe('Все премиум →');
+  });
+
+  it('no «Все …» link on «Все» tab', async () => {
+    stubFetch([cat], [vehicle]);
+    const { container, findByText } = render(
+      <VehicleCatalog vehicleType="car" puck={meta(nav())} />,
+    );
+    await findByText('BMW Z4');
+    expect(container.querySelector('a.sb-catalog__all')).toBeNull();
+  });
+
+  it('no «Все …» link for a category without a page', async () => {
+    stubFetch([cat], [vehicle]);
+    const { container, findByText } = render(
+      <VehicleCatalog vehicleType="car" puck={meta(nav({ categories: [] }))} />,
+    );
+    await findByText('BMW Z4');
+    fireEvent.click(screen.getByRole('button', { name: 'Премиум' }));
+    expect(container.querySelector('a.sb-catalog__all')).toBeNull();
+  });
+
+  it('bikes section links to /ru/bikes', async () => {
+    stubFetch([cat], [bike]);
+    const { container, findByText } = render(
+      <VehicleCatalog
+        vehicleType="motorcycle"
+        heading="Байки"
+        puck={meta(nav({ categories: [{ id: 'c1', section: 'bikes', slug: 'scooters', name: 'Премиум' }] }))}
+      />,
+    );
+    await findByText('BMW Z4');
+    expect(container.querySelector('a.sb-h2__link')?.getAttribute('href')).toBe('/ru/bikes');
+    fireEvent.click(screen.getByRole('button', { name: 'Премиум' }));
+    expect(container.querySelector('a.sb-catalog__all')?.getAttribute('href')).toBe('/ru/bikes/scooters');
+  });
+});

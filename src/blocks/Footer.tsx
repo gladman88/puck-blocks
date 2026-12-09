@@ -2,13 +2,32 @@ import { safeHref, safeImageUrl } from '../sanitize';
 import { ContactIcon, type ContactKind } from '../components/ContactIcon';
 import { BrandLogo } from '../components/BrandLogo';
 import { withLinkBase, type NavLink } from './SiteHeader';
+import { categoryLabel } from './VehicleCatalog';
 
 export interface FooterColumn {
   title: string;
   /** Optional link for the column heading itself (e.g. «Отзывы» → #reviews). */
   titleHref?: string;
   links?: NavLink[];
+  /** Build the column from site categories of this section (needs `siteNav` in Puck metadata). */
+  autoCategories?: '' | 'cars' | 'bikes';
 }
+
+export interface SiteNavCategory {
+  id: string;
+  section: 'cars' | 'bikes';
+  slug: string;
+  name: string;
+  name_en?: string | null;
+}
+
+export interface SiteNav {
+  locale: 'ru' | 'en';
+  /** Только категории со страницей на сайте, в порядке каталога. */
+  categories: SiteNavCategory[];
+}
+
+type PuckInjected = { puck?: { metadata?: { siteNav?: SiteNav } } };
 
 export interface FooterProps {
   logoText?: string;
@@ -42,7 +61,9 @@ export function Footer({
   telegram,
   instagram,
   linkBase,
-}: FooterProps) {
+  puck,
+}: FooterProps & PuckInjected) {
+  const siteNav = puck?.metadata?.siteNav;
   const anchor = (href: string | undefined) => (href ? withLinkBase(href, linkBase) : href);
   const phoneHref = phone
     ? safeHref(phone.startsWith('tel:') ? phone : `tel:${phone.replace(/\s+/g, '')}`)
@@ -76,15 +97,26 @@ export function Footer({
         </div>
 
         {(columns ?? []).map((col, index) => {
-          const titleHref = anchor(safeHref(col.titleHref));
-          const links = (col.links ?? [])
+          let titleHref = anchor(safeHref(col.titleHref));
+          let links = (col.links ?? [])
             .map((l) => ({ label: l.label, href: anchor(safeHref(l.href)) }))
             .filter((l): l is { label: string; href: string } => Boolean(l.href));
+          if (col.autoCategories && siteNav) {
+            const section = col.autoCategories;
+            const auto = (siteNav.categories ?? []).filter((c) => c.section === section);
+            if (auto.length > 0) {
+              titleHref = `/${siteNav.locale}/${section}`;
+              links = auto.map((c) => ({
+                label: categoryLabel({ name: c.name, name_en: c.name_en ?? undefined }, siteNav.locale),
+                href: `/${siteNav.locale}/${section}/${c.slug}`,
+              }));
+            }
+          }
           return (
             <div className="sb-footer__col" key={index}>
               <h4>{titleHref ? <a href={titleHref}>{col.title}</a> : col.title}</h4>
               {links.length > 0 ? (
-                <div className="sb-footer__list">
+                <div className={links.length > 6 ? 'sb-footer__list sb-footer__links--two' : 'sb-footer__list'}>
                   {links.map((l, i) => (
                     <a key={i} href={l.href}>
                       {l.label}

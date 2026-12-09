@@ -324,6 +324,15 @@ const internalConfig: Config<Props, RootProps> = {
           arrayFields: {
             title: { type: 'text', label: 'Заголовок колонки' },
             titleHref: { type: 'text', label: 'Ссылка заголовка (опц., напр. #car)' },
+            autoCategories: {
+              type: 'select',
+              label: 'Категории автоматически',
+              options: [
+                { label: 'Нет — ссылки ниже', value: '' },
+                { label: 'Машины (категории со страницей)', value: 'cars' },
+                { label: 'Байки (категории со страницей)', value: 'bikes' },
+              ],
+            },
             links: {
               type: 'array',
               label: 'Ссылки',

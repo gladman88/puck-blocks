@@ -228,6 +228,41 @@ describe('Footer — linkBase', () => {
   });
 });
 
+describe('Footer auto categories', () => {
+  const cat = (i: number, section: 'cars' | 'bikes' = 'cars') => ({
+    id: String(i),
+    section,
+    slug: `s${i}`,
+    name: `Имя${i}`,
+    name_en: `Name${i}`,
+  });
+  const col = [{ title: 'Авто', titleHref: '#car', autoCategories: 'cars' as const, links: [{ label: 'Ручная', href: '#x' }] }];
+  const hrefs = (c: HTMLElement) => [...c.querySelectorAll('.sb-footer__col a')].map((a) => a.getAttribute('href'));
+  const meta = (n: number, locale: 'ru' | 'en' = 'ru') => ({
+    metadata: { siteNav: { locale, categories: Array.from({ length: n }, (_, i) => cat(i + 1)) } },
+  });
+  it('renders section categories from siteNav', () => {
+    const { container } = render(<Footer columns={col} puck={meta(2)} />);
+    expect(hrefs(container)).toEqual(['/ru/cars', '/ru/cars/s1', '/ru/cars/s2']);
+  });
+  it('falls back to manual links without siteNav', () => {
+    const { container } = render(<Footer columns={col} />);
+    expect(hrefs(container)).toEqual(['#car', '#x']);
+  });
+  it('uses English names on en', () => {
+    const { getByText } = render(<Footer columns={col} puck={meta(2, 'en')} />);
+    expect(getByText('Name1')).toBeTruthy();
+  });
+  it('two columns above 6 links', () => {
+    const { container } = render(<Footer columns={col} puck={meta(7)} />);
+    expect(container.querySelector('.sb-footer__links--two')).not.toBeNull();
+  });
+  it('six links stay one column', () => {
+    const { container } = render(<Footer columns={col} puck={meta(6)} />);
+    expect(container.querySelector('.sb-footer__links--two')).toBeNull();
+  });
+});
+
 describe('LeadForm', () => {
   it('Telegram is the first option and preselected (owner 2026-11-10)', () => {
     const { container } = render(<LeadForm heading="H" />);

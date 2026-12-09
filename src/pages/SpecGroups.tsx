@@ -82,7 +82,7 @@ export function SpecGroups({ specs, eyebrow, locale: localeProp }: SpecGroupsPro
       <div className="sb-container">
         {kicker ? <p className="sb-mp-eyebrow">{kicker}</p> : null}
         <h2 className="sb-h2">{t.specs}</h2>
-        <div className="sb-mp-specs">
+        <div className={`sb-mp-specs sb-specs--cols-${Math.min(3, groups.length)}`}>
           {groups.map((g) => (
             <div key={g.id} className="sb-mp-sgroup">
               <h3>

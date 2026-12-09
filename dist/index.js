@@ -200,8 +200,8 @@ function StatCounters({ heading, items }) {
   ] });
 }
 var LABELS = {
-  ru: { video: "\u0412\u0438\u0434\u0435\u043E", watch: "\u0421\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0432\u0438\u0434\u0435\u043E" },
-  en: { video: "Video", watch: "Watch video" }
+  ru: { video: "\u0412\u0438\u0434\u0435\u043E", watch: "\u0421\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0432\u0438\u0434\u0435\u043E", alt: "\u0412\u0438\u0434\u0435\u043E Shiba Cars" },
+  en: { video: "Video", watch: "Watch video", alt: "Shiba Cars video" }
 };
 function youtubeId(url) {
   const patterns = [
@@ -237,7 +237,7 @@ function VideoEmbed({ url, title, locale = "ru" }) {
         onClick: () => setPlaying(true),
         "aria-label": t.watch,
         children: [
-          /* @__PURE__ */ jsx("img", { src: `https://img.youtube.com/vi/${id}/hqdefault.jpg`, alt: "", loading: "lazy" }),
+          /* @__PURE__ */ jsx("img", { src: `https://img.youtube.com/vi/${id}/hqdefault.jpg`, alt: title || t.alt, loading: "lazy" }),
           /* @__PURE__ */ jsx("span", { className: "sb-video__play", "aria-hidden": true, children: "\u25B6" })
         ]
       }
@@ -343,8 +343,8 @@ function Carousel({
   ] });
 }
 var STRINGS = {
-  ru: { more: "\u0427\u0438\u0442\u0430\u0442\u044C \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E", close: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C", review: "\u041E\u0442\u0437\u044B\u0432", videoReview: "\u0412\u0438\u0434\u0435\u043E-\u043E\u0442\u0437\u044B\u0432", outOf5: (n) => `${n} \u0438\u0437 5` },
-  en: { more: "Read full review", close: "Close", review: "Review", videoReview: "Video review", outOf5: (n) => `${n} out of 5` }
+  ru: { more: "\u0427\u0438\u0442\u0430\u0442\u044C \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E", close: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C", review: "\u041E\u0442\u0437\u044B\u0432", videoReview: "\u0412\u0438\u0434\u0435\u043E-\u043E\u0442\u0437\u044B\u0432", reviewPhoto: "\u0424\u043E\u0442\u043E \u0438\u0437 \u043E\u0442\u0437\u044B\u0432\u0430 \u043A\u043B\u0438\u0435\u043D\u0442\u0430 Shiba Cars", outOf5: (n) => `${n} \u0438\u0437 5` },
+  en: { more: "Read full review", close: "Close", review: "Review", videoReview: "Video review", reviewPhoto: "Photo from a Shiba Cars customer review", outOf5: (n) => `${n} out of 5` }
 };
 function Stars({ rating, locale }) {
   const full = Math.max(0, Math.min(5, Math.round(rating)));
@@ -401,7 +401,7 @@ function TextCard({ review, locale }) {
 function MediaCard({ item, locale }) {
   const photo = safeImageUrl(item.photo ?? "");
   return /* @__PURE__ */ jsxs("figure", { className: "sb-rmedia", children: [
-    item.videoUrl ? /* @__PURE__ */ jsx(VideoEmbed, { url: item.videoUrl, title: item.caption || STRINGS[locale].videoReview, locale }) : photo ? /* @__PURE__ */ jsx("img", { className: "sb-rmedia__photo", src: photo, alt: item.caption ?? "", loading: "lazy" }) : null,
+    item.videoUrl ? /* @__PURE__ */ jsx(VideoEmbed, { url: item.videoUrl, title: item.caption || STRINGS[locale].videoReview, locale }) : photo ? /* @__PURE__ */ jsx("img", { className: "sb-rmedia__photo", src: photo, alt: item.caption || STRINGS[locale].reviewPhoto, loading: "lazy" }) : null,
     item.caption ? /* @__PURE__ */ jsx("figcaption", { className: "sb-rmedia__caption", children: item.caption }) : null
   ] });
 }
@@ -719,153 +719,6 @@ function SiteHeader({
       document.body
     ) : null
   ] });
-}
-function Footer({
-  logoText,
-  logoImage,
-  note,
-  columns,
-  contactsTitle = "\u041A\u043E\u043D\u0442\u0430\u043A\u0442\u044B",
-  phone,
-  email,
-  address,
-  whatsapp,
-  telegram,
-  instagram,
-  linkBase
-}) {
-  const anchor = (href) => href ? withLinkBase(href, linkBase) : href;
-  const phoneHref = phone ? safeHref(phone.startsWith("tel:") ? phone : `tel:${phone.replace(/\s+/g, "")}`) : void 0;
-  const emailHref = email ? safeHref(email.startsWith("mailto:") ? email : `mailto:${email}`) : void 0;
-  const socials = [];
-  const ig = safeHref(instagram);
-  if (ig) socials.push({ kind: "instagram", href: ig });
-  const tg = safeHref(telegram);
-  if (tg) socials.push({ kind: "telegram", href: tg });
-  const wa = safeHref(whatsapp);
-  if (wa) socials.push({ kind: "whatsapp", href: wa });
-  return /* @__PURE__ */ jsx("footer", { className: "sb-footer", children: /* @__PURE__ */ jsxs("div", { className: "sb-footer__inner", children: [
-    /* @__PURE__ */ jsxs("div", { className: "sb-footer__brand", children: [
-      safeImageUrl(logoImage) ? /* @__PURE__ */ jsx(
-        "img",
-        {
-          className: "sb-footer__logo-img",
-          src: safeImageUrl(logoImage),
-          alt: logoText || "SHIBA CARS"
-        }
-      ) : /* @__PURE__ */ jsx(BrandLogo, { text: logoText || "SHIBA CARS", className: "sb-footer__logo" }),
-      note ? /* @__PURE__ */ jsx("p", { className: "sb-footer__note", children: note }) : null
-    ] }),
-    (columns ?? []).map((col, index) => {
-      const titleHref = anchor(safeHref(col.titleHref));
-      const links = (col.links ?? []).map((l) => ({ label: l.label, href: anchor(safeHref(l.href)) })).filter((l) => Boolean(l.href));
-      return /* @__PURE__ */ jsxs("div", { className: "sb-footer__col", children: [
-        /* @__PURE__ */ jsx("h4", { children: titleHref ? /* @__PURE__ */ jsx("a", { href: titleHref, children: col.title }) : col.title }),
-        links.length > 0 ? /* @__PURE__ */ jsx("div", { className: "sb-footer__list", children: links.map((l, i) => /* @__PURE__ */ jsx("a", { href: l.href, children: l.label }, i)) }) : null
-      ] }, index);
-    }),
-    /* @__PURE__ */ jsxs("div", { className: "sb-footer__col sb-footer__col--contacts", children: [
-      /* @__PURE__ */ jsx("h4", { children: contactsTitle }),
-      /* @__PURE__ */ jsxs("div", { className: "sb-footer__list", children: [
-        phoneHref ? /* @__PURE__ */ jsx("a", { href: phoneHref, children: phone }) : null,
-        emailHref ? /* @__PURE__ */ jsx("a", { href: emailHref, children: email }) : null,
-        address ? /* @__PURE__ */ jsx("p", { className: "sb-footer__address", children: address }) : null
-      ] }),
-      socials.length > 0 ? /* @__PURE__ */ jsx("div", { className: "sb-footer__socials", children: socials.map((s) => /* @__PURE__ */ jsx(
-        "a",
-        {
-          className: "sb-icon-link",
-          href: s.href,
-          "aria-label": s.kind,
-          target: "_blank",
-          rel: "noopener noreferrer",
-          children: /* @__PURE__ */ jsx(ContactIcon, { kind: s.kind })
-        },
-        s.kind
-      )) }) : null
-    ] })
-  ] }) });
-}
-function LeadForm({
-  heading,
-  text,
-  contactLabel = "\u041A\u0430\u043A \u0441 \u0432\u0430\u043C\u0438 \u0441\u0432\u044F\u0437\u0430\u0442\u044C\u0441\u044F?",
-  buttonLabel = "\u0417\u0430\u0431\u0440\u043E\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C",
-  successMessage = "\u0421\u043F\u0430\u0441\u0438\u0431\u043E! \u041C\u044B \u0441\u043A\u043E\u0440\u043E \u0441\u0432\u044F\u0436\u0435\u043C\u0441\u044F \u0441 \u0432\u0430\u043C\u0438.",
-  endpoint,
-  image
-}) {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [method, setMethod] = useState("telegram");
-  const [status, setStatus] = useState("idle");
-  const img = safeImageUrl(image);
-  const onSubmit = async (event) => {
-    event.preventDefault();
-    if (!phone.trim()) return;
-    if (!endpoint) {
-      setStatus("ok");
-      return;
-    }
-    setStatus("sending");
-    try {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, phone, contact_method: method })
-      });
-      setStatus(res.ok ? "ok" : "err");
-    } catch {
-      setStatus("err");
-    }
-  };
-  return /* @__PURE__ */ jsx(Section, { className: "sb-leadform", children: /* @__PURE__ */ jsxs("div", { className: `sb-leadform__card ${img ? "" : "sb-leadform__card--solo"}`, id: "leadform", children: [
-    /* @__PURE__ */ jsxs("div", { className: "sb-leadform__form", children: [
-      heading ? /* @__PURE__ */ jsx("h2", { className: "sb-h2", children: heading }) : null,
-      text ? /* @__PURE__ */ jsx("p", { className: "sb-lead", children: text }) : null,
-      status === "ok" ? /* @__PURE__ */ jsx("p", { className: "sb-form__status sb-form__status--ok", children: successMessage }) : /* @__PURE__ */ jsxs("form", { className: "sb-form", onSubmit, children: [
-        /* @__PURE__ */ jsx(
-          "input",
-          {
-            className: "sb-input",
-            type: "text",
-            placeholder: "\u0412\u0430\u0448\u0435 \u0438\u043C\u044F",
-            value: name,
-            onChange: (event) => setName(event.target.value)
-          }
-        ),
-        /* @__PURE__ */ jsx(
-          "input",
-          {
-            className: "sb-input",
-            type: "tel",
-            placeholder: "\u0422\u0435\u043B\u0435\u0444\u043E\u043D",
-            required: true,
-            value: phone,
-            onChange: (event) => setPhone(event.target.value)
-          }
-        ),
-        contactLabel ? /* @__PURE__ */ jsx("label", { className: "sb-leadform__label", children: contactLabel }) : null,
-        /* @__PURE__ */ jsxs(
-          "select",
-          {
-            className: "sb-select",
-            "aria-label": contactLabel || "\u0421\u043F\u043E\u0441\u043E\u0431 \u0441\u0432\u044F\u0437\u0438",
-            value: method,
-            onChange: (event) => setMethod(event.target.value),
-            children: [
-              /* @__PURE__ */ jsx("option", { value: "telegram", children: "Telegram" }),
-              /* @__PURE__ */ jsx("option", { value: "whatsapp", children: "WhatsApp" }),
-              /* @__PURE__ */ jsx("option", { value: "phone", children: "\u0422\u0435\u043B\u0435\u0444\u043E\u043D" })
-            ]
-          }
-        ),
-        /* @__PURE__ */ jsx("button", { className: "sb-btn", type: "submit", disabled: status === "sending", children: buttonLabel }),
-        status === "err" ? /* @__PURE__ */ jsx("p", { className: "sb-form__status sb-form__status--err", children: "\u041E\u0448\u0438\u0431\u043A\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437." }) : null
-      ] })
-    ] }),
-    img ? /* @__PURE__ */ jsx("div", { className: "sb-leadform__media", children: /* @__PURE__ */ jsx("img", { src: img, alt: heading ?? "", loading: "lazy" }) }) : null
-  ] }) });
 }
 
 // src/blocks/catalog/dates.ts
@@ -4215,6 +4068,7 @@ var STRINGS3 = {
     units: (n, kind = "car") => pluralUnits(n, kind, "ru"),
     viewAll: "\u0421\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0432\u0435\u0441\u044C \u043A\u0430\u0442\u0430\u043B\u043E\u0433",
     empty: "\u041D\u0435\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B\u0445 \u0432\u0430\u0440\u0438\u0430\u043D\u0442\u043E\u0432",
+    allInCategory: (label) => `\u0412\u0441\u0435 ${label.toLowerCase()} \u2192`,
     loading: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430\u2026",
     error: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043A\u0430\u0442\u0430\u043B\u043E\u0433",
     // Filter bar (showFilters=true only) — parity with frontend_catalog i18n.
@@ -4256,6 +4110,7 @@ var STRINGS3 = {
     units: (n, kind = "car") => pluralUnits(n, kind, "en"),
     viewAll: "View full catalog",
     empty: "No vehicles available",
+    allInCategory: (label) => `All ${label} \u2192`,
     loading: "Loading\u2026",
     error: "Failed to load catalog",
     cars: "Cars",
@@ -4372,6 +4227,8 @@ function VehicleCatalog({
 }) {
   const locale = localeProp ?? (puck?.metadata?.locale === "en" ? "en" : "ru");
   const t = STRINGS3[locale];
+  const siteNav = puck?.metadata?.siteNav;
+  const section = vehicleType === "motorcycle" ? "bikes" : "cars";
   const preload = !showFilters ? puck?.metadata?.catalogPreload : void 0;
   const preloadedVehicles = preload?.vehicles?.[vehicleType];
   const hasPreload = Array.isArray(preloadedVehicles);
@@ -4519,8 +4376,13 @@ function VehicleCatalog({
     const rest = vehicles.filter((v) => vehicleGroupKey(v) === key && v.id !== selected.id).map((v, i) => ({ v, i })).sort((a, b) => (a.v.min_price_per_day ?? Infinity) - (b.v.min_price_per_day ?? Infinity) || a.i - b.i).map(({ v }) => v.id);
     return [selected.id, ...rest];
   }, [selected, vehicles]);
+  const siteCat = siteNav && !showFilters && activeCat ? (siteNav.categories ?? []).find((c) => c.id === activeCat && c.section === section) : void 0;
+  const allLink = siteNav && siteCat ? {
+    href: `/${siteNav.locale}/${section}/${siteCat.slug}`,
+    label: categoryLabel({ name: siteCat.name, name_en: siteCat.name_en ?? void 0 }, locale)
+  } : null;
   return /* @__PURE__ */ jsxs(Section, { className: "sb-vcatalog", id: anchorId || void 0, children: [
-    heading ? /* @__PURE__ */ jsx("h2", { className: "sb-h2", children: heading }) : null,
+    heading ? /* @__PURE__ */ jsx("h2", { className: "sb-h2", children: siteNav ? /* @__PURE__ */ jsx("a", { className: "sb-h2__link", href: `/${siteNav.locale}/${section}`, children: heading }) : heading }) : null,
     showFilters ? /* @__PURE__ */ jsx(
       FilterBar,
       {
@@ -4569,6 +4431,7 @@ function VehicleCatalog({
       },
       g.vehicle.id
     )) })),
+    allLink ? /* @__PURE__ */ jsx("a", { className: "sb-catalog__all", href: allLink.href, children: t.allInCategory(allLink.label) }) : null,
     selected ? /* @__PURE__ */ jsx(
       VehicleBookingModal,
       {
@@ -4587,6 +4450,166 @@ function VehicleCatalog({
       }
     ) : null
   ] });
+}
+function Footer({
+  logoText,
+  logoImage,
+  note,
+  columns,
+  contactsTitle = "\u041A\u043E\u043D\u0442\u0430\u043A\u0442\u044B",
+  phone,
+  email,
+  address,
+  whatsapp,
+  telegram,
+  instagram,
+  linkBase,
+  puck
+}) {
+  const siteNav = puck?.metadata?.siteNav;
+  const anchor = (href) => href ? withLinkBase(href, linkBase) : href;
+  const phoneHref = phone ? safeHref(phone.startsWith("tel:") ? phone : `tel:${phone.replace(/\s+/g, "")}`) : void 0;
+  const emailHref = email ? safeHref(email.startsWith("mailto:") ? email : `mailto:${email}`) : void 0;
+  const socials = [];
+  const ig = safeHref(instagram);
+  if (ig) socials.push({ kind: "instagram", href: ig });
+  const tg = safeHref(telegram);
+  if (tg) socials.push({ kind: "telegram", href: tg });
+  const wa = safeHref(whatsapp);
+  if (wa) socials.push({ kind: "whatsapp", href: wa });
+  return /* @__PURE__ */ jsx("footer", { className: "sb-footer", children: /* @__PURE__ */ jsxs("div", { className: "sb-footer__inner", children: [
+    /* @__PURE__ */ jsxs("div", { className: "sb-footer__brand", children: [
+      safeImageUrl(logoImage) ? /* @__PURE__ */ jsx(
+        "img",
+        {
+          className: "sb-footer__logo-img",
+          src: safeImageUrl(logoImage),
+          alt: logoText || "SHIBA CARS"
+        }
+      ) : /* @__PURE__ */ jsx(BrandLogo, { text: logoText || "SHIBA CARS", className: "sb-footer__logo" }),
+      note ? /* @__PURE__ */ jsx("p", { className: "sb-footer__note", children: note }) : null
+    ] }),
+    (columns ?? []).map((col, index) => {
+      let titleHref = anchor(safeHref(col.titleHref));
+      let links = (col.links ?? []).map((l) => ({ label: l.label, href: anchor(safeHref(l.href)) })).filter((l) => Boolean(l.href));
+      if (col.autoCategories && siteNav) {
+        const section = col.autoCategories;
+        const auto = (siteNav.categories ?? []).filter((c) => c.section === section);
+        if (auto.length > 0) {
+          titleHref = `/${siteNav.locale}/${section}`;
+          links = auto.map((c) => ({
+            label: categoryLabel({ name: c.name, name_en: c.name_en ?? void 0 }, siteNav.locale),
+            href: `/${siteNav.locale}/${section}/${c.slug}`
+          }));
+        }
+      }
+      return /* @__PURE__ */ jsxs("div", { className: "sb-footer__col", children: [
+        /* @__PURE__ */ jsx("h4", { children: titleHref ? /* @__PURE__ */ jsx("a", { href: titleHref, children: col.title }) : col.title }),
+        links.length > 0 ? /* @__PURE__ */ jsx("div", { className: links.length > 6 ? "sb-footer__list sb-footer__links--two" : "sb-footer__list", children: links.map((l, i) => /* @__PURE__ */ jsx("a", { href: l.href, children: l.label }, i)) }) : null
+      ] }, index);
+    }),
+    /* @__PURE__ */ jsxs("div", { className: "sb-footer__col sb-footer__col--contacts", children: [
+      /* @__PURE__ */ jsx("h4", { children: contactsTitle }),
+      /* @__PURE__ */ jsxs("div", { className: "sb-footer__list", children: [
+        phoneHref ? /* @__PURE__ */ jsx("a", { href: phoneHref, children: phone }) : null,
+        emailHref ? /* @__PURE__ */ jsx("a", { href: emailHref, children: email }) : null,
+        address ? /* @__PURE__ */ jsx("p", { className: "sb-footer__address", children: address }) : null
+      ] }),
+      socials.length > 0 ? /* @__PURE__ */ jsx("div", { className: "sb-footer__socials", children: socials.map((s) => /* @__PURE__ */ jsx(
+        "a",
+        {
+          className: "sb-icon-link",
+          href: s.href,
+          "aria-label": s.kind,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          children: /* @__PURE__ */ jsx(ContactIcon, { kind: s.kind })
+        },
+        s.kind
+      )) }) : null
+    ] })
+  ] }) });
+}
+function LeadForm({
+  heading,
+  text,
+  contactLabel = "\u041A\u0430\u043A \u0441 \u0432\u0430\u043C\u0438 \u0441\u0432\u044F\u0437\u0430\u0442\u044C\u0441\u044F?",
+  buttonLabel = "\u0417\u0430\u0431\u0440\u043E\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C",
+  successMessage = "\u0421\u043F\u0430\u0441\u0438\u0431\u043E! \u041C\u044B \u0441\u043A\u043E\u0440\u043E \u0441\u0432\u044F\u0436\u0435\u043C\u0441\u044F \u0441 \u0432\u0430\u043C\u0438.",
+  endpoint,
+  image
+}) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [method, setMethod] = useState("telegram");
+  const [status, setStatus] = useState("idle");
+  const img = safeImageUrl(image);
+  const onSubmit = async (event) => {
+    event.preventDefault();
+    if (!phone.trim()) return;
+    if (!endpoint) {
+      setStatus("ok");
+      return;
+    }
+    setStatus("sending");
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name, phone, contact_method: method })
+      });
+      setStatus(res.ok ? "ok" : "err");
+    } catch {
+      setStatus("err");
+    }
+  };
+  return /* @__PURE__ */ jsx(Section, { className: "sb-leadform", children: /* @__PURE__ */ jsxs("div", { className: `sb-leadform__card ${img ? "" : "sb-leadform__card--solo"}`, id: "leadform", children: [
+    /* @__PURE__ */ jsxs("div", { className: "sb-leadform__form", children: [
+      heading ? /* @__PURE__ */ jsx("h2", { className: "sb-h2", children: heading }) : null,
+      text ? /* @__PURE__ */ jsx("p", { className: "sb-lead", children: text }) : null,
+      status === "ok" ? /* @__PURE__ */ jsx("p", { className: "sb-form__status sb-form__status--ok", children: successMessage }) : /* @__PURE__ */ jsxs("form", { className: "sb-form", onSubmit, children: [
+        /* @__PURE__ */ jsx(
+          "input",
+          {
+            className: "sb-input",
+            type: "text",
+            placeholder: "\u0412\u0430\u0448\u0435 \u0438\u043C\u044F",
+            value: name,
+            onChange: (event) => setName(event.target.value)
+          }
+        ),
+        /* @__PURE__ */ jsx(
+          "input",
+          {
+            className: "sb-input",
+            type: "tel",
+            placeholder: "\u0422\u0435\u043B\u0435\u0444\u043E\u043D",
+            required: true,
+            value: phone,
+            onChange: (event) => setPhone(event.target.value)
+          }
+        ),
+        contactLabel ? /* @__PURE__ */ jsx("label", { className: "sb-leadform__label", children: contactLabel }) : null,
+        /* @__PURE__ */ jsxs(
+          "select",
+          {
+            className: "sb-select",
+            "aria-label": contactLabel || "\u0421\u043F\u043E\u0441\u043E\u0431 \u0441\u0432\u044F\u0437\u0438",
+            value: method,
+            onChange: (event) => setMethod(event.target.value),
+            children: [
+              /* @__PURE__ */ jsx("option", { value: "telegram", children: "Telegram" }),
+              /* @__PURE__ */ jsx("option", { value: "whatsapp", children: "WhatsApp" }),
+              /* @__PURE__ */ jsx("option", { value: "phone", children: "\u0422\u0435\u043B\u0435\u0444\u043E\u043D" })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsx("button", { className: "sb-btn", type: "submit", disabled: status === "sending", children: buttonLabel }),
+        status === "err" ? /* @__PURE__ */ jsx("p", { className: "sb-form__status sb-form__status--err", children: "\u041E\u0448\u0438\u0431\u043A\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437." }) : null
+      ] })
+    ] }),
+    img ? /* @__PURE__ */ jsx("div", { className: "sb-leadform__media", children: /* @__PURE__ */ jsx("img", { src: img, alt: heading ?? "", loading: "lazy" }) }) : null
+  ] }) });
 }
 function MapContacts({
   anchorId,
@@ -4997,6 +5020,15 @@ var internalConfig = {
           arrayFields: {
             title: { type: "text", label: "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A \u043A\u043E\u043B\u043E\u043D\u043A\u0438" },
             titleHref: { type: "text", label: "\u0421\u0441\u044B\u043B\u043A\u0430 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430 (\u043E\u043F\u0446., \u043D\u0430\u043F\u0440. #car)" },
+            autoCategories: {
+              type: "select",
+              label: "\u041A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438",
+              options: [
+                { label: "\u041D\u0435\u0442 \u2014 \u0441\u0441\u044B\u043B\u043A\u0438 \u043D\u0438\u0436\u0435", value: "" },
+                { label: "\u041C\u0430\u0448\u0438\u043D\u044B (\u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438 \u0441\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435\u0439)", value: "cars" },
+                { label: "\u0411\u0430\u0439\u043A\u0438 (\u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438 \u0441\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435\u0439)", value: "bikes" }
+              ]
+            },
             links: {
               type: "array",
               label: "\u0421\u0441\u044B\u043B\u043A\u0438",
@@ -5575,7 +5607,7 @@ function Gallery({ unit, alt, locale }) {
         "aria-label": t.photoN(i + 1),
         "aria-pressed": i === index,
         onClick: () => setIndex(i),
-        children: /* @__PURE__ */ jsx("img", { src: s.thumb, alt: "", loading: "lazy" })
+        children: /* @__PURE__ */ jsx("img", { src: s.thumb, alt: `${alt} \u2014 ${locale === "en" ? "photo" : "\u0444\u043E\u0442\u043E"} ${i + 1}`, loading: "lazy" })
       },
       s.src
     )) }) : null
@@ -5775,7 +5807,7 @@ function SpecGroups({ specs, eyebrow, locale: localeProp }) {
   return /* @__PURE__ */ jsx("section", { className: "sb-section sb-mp-sec sb-mp-sec--alt", children: /* @__PURE__ */ jsxs("div", { className: "sb-container", children: [
     kicker ? /* @__PURE__ */ jsx("p", { className: "sb-mp-eyebrow", children: kicker }) : null,
     /* @__PURE__ */ jsx("h2", { className: "sb-h2", children: t.specs }),
-    /* @__PURE__ */ jsx("div", { className: "sb-mp-specs", children: groups.map((g) => /* @__PURE__ */ jsxs("div", { className: "sb-mp-sgroup", children: [
+    /* @__PURE__ */ jsx("div", { className: `sb-mp-specs sb-specs--cols-${Math.min(3, groups.length)}`, children: groups.map((g) => /* @__PURE__ */ jsxs("div", { className: "sb-mp-sgroup", children: [
       /* @__PURE__ */ jsxs("h3", { children: [
         /* @__PURE__ */ jsx(IconBadge, { name: GROUP_ICON[g.id] }),
         titles[g.id]

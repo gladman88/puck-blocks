@@ -65,6 +65,18 @@ describe('ReviewsCarousel', () => {
     expect(poster?.src).toContain('img.youtube.com/vi/dQw4w9WgXcQ');
   });
 
+  it('review media photo without caption gets descriptive alt', () => {
+    const { container } = render(<ReviewsCarousel mediaReviews={[{ photo: 'https://cdn/a.png' }]} />);
+    expect(container.querySelector('.sb-rmedia__photo')?.getAttribute('alt')).toBe('Фото из отзыва клиента Shiba Cars');
+  });
+
+  it('video preview has alt', () => {
+    const { container } = render(
+      <ReviewsCarousel mediaReviews={[{ videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }]} />,
+    );
+    expect(container.querySelector('.sb-video__poster img')?.getAttribute('alt')).toBe('Видео-отзыв');
+  });
+
   it('shows «Читать полностью» when a review has a screenshot', () => {
     const { container, getByText } = render(
       <ReviewsCarousel textReviews={[{ name: 'A', text: 'ok', screenshot: 'https://cdn/a.png' }]} />,

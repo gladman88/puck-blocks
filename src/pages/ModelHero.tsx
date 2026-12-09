@@ -85,7 +85,7 @@ function Gallery({ unit, alt, locale }: { unit: CatalogModelUnit; alt: string; l
               aria-pressed={i === index}
               onClick={() => setIndex(i)}
             >
-              <img src={s.thumb} alt="" loading="lazy" />
+              <img src={s.thumb} alt={`${alt} — ${locale === 'en' ? 'photo' : 'фото'} ${i + 1}`} loading="lazy" />
             </button>
           ))}
         </div>

@@ -137,7 +137,7 @@ interface LanguageSwitcherProps {
 }
 declare function LanguageSwitcher({ current, className, onSelect }: LanguageSwitcherProps): react.JSX.Element;
 
-type PuckInjected$2 = {
+type PuckInjected$3 = {
     puck?: {
         metadata?: {
             locale?: string;
@@ -173,7 +173,7 @@ interface ReviewsCarouselProps {
  * avatar + stars + text) and media reviews (portrait video / photo). Mirrors
  * the original site, where the two are separate rows.
  */
-declare function ReviewsCarousel({ heading, anchorId, textReviews, mediaReviews, locale: localeProp, puck, }: ReviewsCarouselProps & PuckInjected$2): react.JSX.Element;
+declare function ReviewsCarousel({ heading, anchorId, textReviews, mediaReviews, locale: localeProp, puck, }: ReviewsCarouselProps & PuckInjected$3): react.JSX.Element;
 
 interface NavLink {
     label: string;
@@ -196,7 +196,7 @@ interface SiteHeaderProps {
 }
 /** `#car` → `/ru#car` when a link base is set; any other link is unchanged. */
 declare function withLinkBase(href: string, linkBase: string | undefined): string;
-type PuckInjected$1 = {
+type PuckInjected$2 = {
     puck?: {
         metadata?: {
             locale?: string;
@@ -209,14 +209,35 @@ type PuckInjected$1 = {
  * a hamburger that opens a full-screen drawer (nav + language flags + full
  * contacts). Locale comes from Puck metadata (page locale).
  */
-declare function SiteHeader({ logoText, logoImage, links, phone, whatsapp, telegram, instagram, locale: localeProp, linkBase, puck, }: SiteHeaderProps & PuckInjected$1): react.JSX.Element;
+declare function SiteHeader({ logoText, logoImage, links, phone, whatsapp, telegram, instagram, locale: localeProp, linkBase, puck, }: SiteHeaderProps & PuckInjected$2): react.JSX.Element;
 
 interface FooterColumn {
     title: string;
     /** Optional link for the column heading itself (e.g. «Отзывы» → #reviews). */
     titleHref?: string;
     links?: NavLink[];
+    /** Build the column from site categories of this section (needs `siteNav` in Puck metadata). */
+    autoCategories?: '' | 'cars' | 'bikes';
 }
+interface SiteNavCategory {
+    id: string;
+    section: 'cars' | 'bikes';
+    slug: string;
+    name: string;
+    name_en?: string | null;
+}
+interface SiteNav {
+    locale: 'ru' | 'en';
+    /** Только категории со страницей на сайте, в порядке каталога. */
+    categories: SiteNavCategory[];
+}
+type PuckInjected$1 = {
+    puck?: {
+        metadata?: {
+            siteNav?: SiteNav;
+        };
+    };
+};
 interface FooterProps {
     logoText?: string;
     logoImage?: string;
@@ -235,7 +256,7 @@ interface FooterProps {
     linkBase?: string;
 }
 /** Multi-column footer: wordmark + nav columns + a contacts column. */
-declare function Footer({ logoText, logoImage, note, columns, contactsTitle, phone, email, address, whatsapp, telegram, instagram, linkBase, }: FooterProps): react.JSX.Element;
+declare function Footer({ logoText, logoImage, note, columns, contactsTitle, phone, email, address, whatsapp, telegram, instagram, linkBase, puck, }: FooterProps & PuckInjected$1): react.JSX.Element;
 
 interface LeadFormProps {
     heading?: string;
@@ -624,6 +645,7 @@ declare const STRINGS: {
         readonly units: (n: number, kind?: CatalogVehicle["vehicle_type"]) => string;
         readonly viewAll: "Смотреть весь каталог";
         readonly empty: "Нет доступных вариантов";
+        readonly allInCategory: (label: string) => string;
         readonly loading: "Загрузка…";
         readonly error: "Не удалось загрузить каталог";
         readonly cars: "Авто";
@@ -664,6 +686,7 @@ declare const STRINGS: {
         readonly units: (n: number, kind?: CatalogVehicle["vehicle_type"]) => string;
         readonly viewAll: "View full catalog";
         readonly empty: "No vehicles available";
+        readonly allInCategory: (label: string) => string;
         readonly loading: "Loading…";
         readonly error: "Failed to load catalog";
         readonly cars: "Cars";
@@ -735,6 +758,7 @@ type PuckInjected = {
         metadata?: {
             locale?: string;
             catalogPreload?: CatalogPreload;
+            siteNav?: SiteNav;
         };
     };
 };
@@ -1369,4 +1393,4 @@ declare const PAGE_STRINGS: {
     };
 };
 
-export { AboutPromo, type AboutPromoProps, Breadcrumbs, STRINGS as CATALOG_STRINGS, CardPriceOverlay, type CardPriceOverlayProps, type CardPriceOverlayStrings, type CardPrices, type CardStatusTone, CardTitle, type CatalogCategory, type CatalogCategoryPage, type CatalogFilterState, type CatalogGalleryImage, type CatalogModelPage, type CatalogModelPageCategory, type CatalogModelPageDetail, type CatalogModelRedirect, type CatalogModelUnit, type CatalogPreload, type CatalogSortOption, type CatalogVehicle, type CatalogVehicleDetail, CategoryAbout, type CategoryAboutProps, CategoryHeader, type CategoryHeaderProps, ContactIcon, type ContactKind, type Crumb, FeatureCards, type FeatureCardsProps, type FeatureItem, Footer, type FooterProps, Hero, type HeroProps, LanguageSwitcher, type LanguageSwitcherProps, LeadForm, type LeadFormProps, MODEL_HERO_ID, MapContacts, type MapContactsProps, type MediaReview, MobileBookingBar, ModelGrid, type ModelGridProps, ModelHero, type ModelHeroProps, ModelOverview, type ModelOverviewProps, ModelPageProvider, type ModelPageProviderProps, type ModelPageState, type ModelVersion, type NavLink, PAGE_STRINGS, type PageBookingConfig, PriceGrid, type PriceGridProps, type PricingPeriod, type PricingSeason, type Props, ReviewsCarousel, type ReviewsCarouselProps, RichText, type RichTextProps, type RootProps, SeasonPrices, SectionGroup, type SectionGroupProps, SectionHeading, type SectionHeadingProps, SiteHeader, type SiteHeaderProps, type SiteLocale, SpecGroups, type SpecGroupsProps, type SpecRow, StatCounters, type StatCountersProps, type StatItem, type TelegramCatalogUser, type TermItem, TermsAccordion, type TermsAccordionProps, type TextReview, TrimCompare, VehicleBookingModal, type VehicleBookingModalProps, VehicleCard, type VehicleCardProps, type VehicleCardStrings, VehicleCatalog, type VehicleCatalogProps, type VehicleGroup, type VehicleSpecs, type VersionPrice, buildSpecRows, buildVersions, categoryLabel, cheapestModel, defaultVersion, formatBahtCeil, formatCardDate, formatDayPrice, formatMoney, groupVehicles, isCurrentSeason, orderCatalogCards, periodLabel, pickRepresentative, puckConfig, seasonLabel, splitParagraphs, trimLabel, useModelPage, vehicleGroupKey, vehicleModelHref, versionPrice, versionSubtitle, withLinkBase };
+export { AboutPromo, type AboutPromoProps, Breadcrumbs, STRINGS as CATALOG_STRINGS, CardPriceOverlay, type CardPriceOverlayProps, type CardPriceOverlayStrings, type CardPrices, type CardStatusTone, CardTitle, type CatalogCategory, type CatalogCategoryPage, type CatalogFilterState, type CatalogGalleryImage, type CatalogModelPage, type CatalogModelPageCategory, type CatalogModelPageDetail, type CatalogModelRedirect, type CatalogModelUnit, type CatalogPreload, type CatalogSortOption, type CatalogVehicle, type CatalogVehicleDetail, CategoryAbout, type CategoryAboutProps, CategoryHeader, type CategoryHeaderProps, ContactIcon, type ContactKind, type Crumb, FeatureCards, type FeatureCardsProps, type FeatureItem, Footer, type FooterColumn, type FooterProps, Hero, type HeroProps, LanguageSwitcher, type LanguageSwitcherProps, LeadForm, type LeadFormProps, MODEL_HERO_ID, MapContacts, type MapContactsProps, type MediaReview, MobileBookingBar, ModelGrid, type ModelGridProps, ModelHero, type ModelHeroProps, ModelOverview, type ModelOverviewProps, ModelPageProvider, type ModelPageProviderProps, type ModelPageState, type ModelVersion, type NavLink, PAGE_STRINGS, type PageBookingConfig, PriceGrid, type PriceGridProps, type PricingPeriod, type PricingSeason, type Props, ReviewsCarousel, type ReviewsCarouselProps, RichText, type RichTextProps, type RootProps, SeasonPrices, SectionGroup, type SectionGroupProps, SectionHeading, type SectionHeadingProps, SiteHeader, type SiteHeaderProps, type SiteLocale, type SiteNav, type SiteNavCategory, SpecGroups, type SpecGroupsProps, type SpecRow, StatCounters, type StatCountersProps, type StatItem, type TelegramCatalogUser, type TermItem, TermsAccordion, type TermsAccordionProps, type TextReview, TrimCompare, VehicleBookingModal, type VehicleBookingModalProps, VehicleCard, type VehicleCardProps, type VehicleCardStrings, VehicleCatalog, type VehicleCatalogProps, type VehicleGroup, type VehicleSpecs, type VersionPrice, buildSpecRows, buildVersions, categoryLabel, cheapestModel, defaultVersion, formatBahtCeil, formatCardDate, formatDayPrice, formatMoney, groupVehicles, isCurrentSeason, orderCatalogCards, periodLabel, pickRepresentative, puckConfig, seasonLabel, splitParagraphs, trimLabel, useModelPage, vehicleGroupKey, vehicleModelHref, versionPrice, versionSubtitle, withLinkBase };

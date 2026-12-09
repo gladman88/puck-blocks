@@ -32,7 +32,7 @@ export { SiteHeader, withLinkBase } from './blocks/SiteHeader';
 export type { SiteHeaderProps, NavLink } from './blocks/SiteHeader';
 
 export { Footer } from './blocks/Footer';
-export type { FooterProps } from './blocks/Footer';
+export type { FooterProps, FooterColumn, SiteNav, SiteNavCategory } from './blocks/Footer';
 
 export { LeadForm } from './blocks/LeadForm';
 export type { LeadFormProps } from './blocks/LeadForm';

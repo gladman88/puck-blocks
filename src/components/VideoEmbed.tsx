@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { safeHref } from '../sanitize';
 import type { SiteLocale } from './LanguageSwitcher';
 
-const LABELS: Record<SiteLocale, { video: string; watch: string }> = {
-  ru: { video: 'Видео', watch: 'Смотреть видео' },
-  en: { video: 'Video', watch: 'Watch video' },
+const LABELS: Record<SiteLocale, { video: string; watch: string; alt: string }> = {
+  ru: { video: 'Видео', watch: 'Смотреть видео', alt: 'Видео Shiba Cars' },
+  en: { video: 'Video', watch: 'Watch video', alt: 'Shiba Cars video' },
 };
 
 /** Extract an 11-char YouTube id from the common URL shapes. */
@@ -49,7 +49,7 @@ export function VideoEmbed({ url, title, locale = 'ru' }: { url: string; title?:
             onClick={() => setPlaying(true)}
             aria-label={t.watch}
           >
-            <img src={`https://img.youtube.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" />
+            <img src={`https://img.youtube.com/vi/${id}/hqdefault.jpg`} alt={title || t.alt} loading="lazy" />
             <span className="sb-video__play" aria-hidden>
               ▶
             </span>

@@ -10,10 +10,10 @@ type PuckInjected = { puck?: { metadata?: { locale?: string } } };
 
 const STRINGS: Record<
   SiteLocale,
-  { more: string; close: string; review: string; videoReview: string; outOf5: (n: number) => string }
+  { more: string; close: string; review: string; videoReview: string; reviewPhoto: string; outOf5: (n: number) => string }
 > = {
-  ru: { more: 'Читать полностью', close: 'Закрыть', review: 'Отзыв', videoReview: 'Видео-отзыв', outOf5: (n) => `${n} из 5` },
-  en: { more: 'Read full review', close: 'Close', review: 'Review', videoReview: 'Video review', outOf5: (n) => `${n} out of 5` },
+  ru: { more: 'Читать полностью', close: 'Закрыть', review: 'Отзыв', videoReview: 'Видео-отзыв', reviewPhoto: 'Фото из отзыва клиента Shiba Cars', outOf5: (n) => `${n} из 5` },
+  en: { more: 'Read full review', close: 'Close', review: 'Review', videoReview: 'Video review', reviewPhoto: 'Photo from a Shiba Cars customer review', outOf5: (n) => `${n} out of 5` },
 };
 
 export interface TextReview {
@@ -115,7 +115,7 @@ function MediaCard({ item, locale }: { item: MediaReview; locale: SiteLocale }) 
       {item.videoUrl ? (
         <VideoEmbed url={item.videoUrl} title={item.caption || STRINGS[locale].videoReview} locale={locale} />
       ) : photo ? (
-        <img className="sb-rmedia__photo" src={photo} alt={item.caption ?? ''} loading="lazy" />
+        <img className="sb-rmedia__photo" src={photo} alt={item.caption || STRINGS[locale].reviewPhoto} loading="lazy" />
       ) : null}
       {item.caption ? <figcaption className="sb-rmedia__caption">{item.caption}</figcaption> : null}
     </figure>
