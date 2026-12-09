@@ -1221,7 +1221,9 @@ button.sb-lang__flag {
 }
 .sb-footer__inner {
   display: grid;
-  grid-template-columns: 1.6fr repeat(4, 1fr) 1.4fr;
+  /* Link columns never narrower than their content: a two-column category list
+     (.sb-footer__links--two) widens its own column instead of overlapping. */
+  grid-template-columns: 1.6fr repeat(4, minmax(max-content, 1fr)) 1.4fr;
   gap: 2rem;
   max-width: var(--sb-container);
   margin-inline: auto;
@@ -1259,8 +1261,9 @@ button.sb-lang__flag {
 }
 .sb-footer__list.sb-footer__links--two {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, max-content));
+  grid-template-columns: repeat(2, max-content);
   column-gap: 32px;
+  white-space: nowrap;
 }
 @media (max-width: 480px) {
   .sb-footer__list.sb-footer__links--two {
@@ -1294,7 +1297,8 @@ button.sb-lang__flag {
   .sb-footer__inner {
     grid-template-columns: 1fr 1fr;
   }
-  .sb-footer__brand {
+  .sb-footer__brand,
+  .sb-footer__col:has(.sb-footer__links--two) {
     grid-column: 1 / -1;
   }
 }
