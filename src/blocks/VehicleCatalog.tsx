@@ -202,7 +202,7 @@ export const STRINGS = {
     units: (n: number, kind: CatalogVehicle['vehicle_type'] = 'car') => pluralUnits(n, kind, 'ru'),
     viewAll: 'Смотреть весь каталог',
     empty: 'Нет доступных вариантов',
-    allInCategory: (label: string) => `Все ${label.toLowerCase()} →`,
+    allInCategory: (label: string) => `Вся категория «${label}» →`,
     loading: 'Загрузка…',
     error: 'Не удалось загрузить каталог',
     // Filter bar (showFilters=true only) — parity with frontend_catalog i18n.
@@ -244,7 +244,7 @@ export const STRINGS = {
     units: (n: number, kind: CatalogVehicle['vehicle_type'] = 'car') => pluralUnits(n, kind, 'en'),
     viewAll: 'View full catalog',
     empty: 'No vehicles available',
-    allInCategory: (label: string) => `All ${label} →`,
+    allInCategory: (label: string) => `All in ${label} →`,
     loading: 'Loading…',
     error: 'Failed to load catalog',
     cars: 'Cars',

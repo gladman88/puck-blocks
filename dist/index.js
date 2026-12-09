@@ -4068,7 +4068,7 @@ var STRINGS3 = {
     units: (n, kind = "car") => pluralUnits(n, kind, "ru"),
     viewAll: "\u0421\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0432\u0435\u0441\u044C \u043A\u0430\u0442\u0430\u043B\u043E\u0433",
     empty: "\u041D\u0435\u0442 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B\u0445 \u0432\u0430\u0440\u0438\u0430\u043D\u0442\u043E\u0432",
-    allInCategory: (label) => `\u0412\u0441\u0435 ${label.toLowerCase()} \u2192`,
+    allInCategory: (label) => `\u0412\u0441\u044F \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u044F \xAB${label}\xBB \u2192`,
     loading: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430\u2026",
     error: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043A\u0430\u0442\u0430\u043B\u043E\u0433",
     // Filter bar (showFilters=true only) — parity with frontend_catalog i18n.
@@ -4110,7 +4110,7 @@ var STRINGS3 = {
     units: (n, kind = "car") => pluralUnits(n, kind, "en"),
     viewAll: "View full catalog",
     empty: "No vehicles available",
-    allInCategory: (label) => `All ${label} \u2192`,
+    allInCategory: (label) => `All in ${label} \u2192`,
     loading: "Loading\u2026",
     error: "Failed to load catalog",
     cars: "Cars",

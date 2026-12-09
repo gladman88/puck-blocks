@@ -851,7 +851,7 @@ describe('site links', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Премиум' }));
     const a = container.querySelector<HTMLAnchorElement>('a.sb-catalog__all');
     expect(a?.getAttribute('href')).toBe('/ru/cars/premium');
-    expect(a?.textContent).toBe('Все премиум →');
+    expect(a?.textContent).toBe('Вся категория «Премиум» →');
   });
 
   it('no «Все …» link on «Все» tab', async () => {

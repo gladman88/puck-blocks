@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { SiteHeader } from './SiteHeader';
@@ -256,6 +258,10 @@ describe('Footer auto categories', () => {
   it('two columns above 6 links', () => {
     const { container } = render(<Footer columns={col} puck={meta(7)} />);
     expect(container.querySelector('.sb-footer__links--two')).not.toBeNull();
+  });
+  it('two-column footer rule outranks the base list rule', () => {
+    const css = readFileSync(resolve(__dirname, '../../styles.css'), 'utf8');
+    expect(css).toMatch(/\.sb-footer__list\.sb-footer__links--two\s*\{[^}]*display:\s*grid/);
   });
   it('six links stay one column', () => {
     const { container } = render(<Footer columns={col} puck={meta(6)} />);

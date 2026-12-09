@@ -181,7 +181,7 @@ describe('ModelHero', () => {
   it('gallery thumbnails have alt with model and index', () => {
     renderPage(model([freePremium]));
     const alts = Array.from(document.querySelectorAll('.sb-mp-thumb img')).map((i) => i.getAttribute('alt'));
-    expect(alts.length === 0 || alts.every((a, i) => /— фото \d+$/.test(a ?? '') && a!.endsWith(`${i + 1}`))).toBe(true);
+    expect(alts).toEqual(['Zeekr 009 — фото 1', 'Zeekr 009 — фото 2']);
   });
 
   it('h1 holds the model and «аренда на Пхукете»; tags — category, fuel, body', () => {
@@ -308,6 +308,22 @@ describe('SpecGroups cols', () => {
       />,
     );
     expect(three.container.querySelector('.sb-mp-specs')?.className).toMatch(/sb-specs--cols-[23]/);
+  });
+
+  it('three groups give exactly cols-3', () => {
+    const { container } = render(
+      <SpecGroups specs={{ vehicle_type: 'car', fuel_type: 'petrol', horse_power_hp: 300, body_type: 'sedan' } as never} locale="ru" />,
+    );
+    expect(container.querySelectorAll('.sb-mp-sgroup')).toHaveLength(3);
+    expect(container.querySelector('.sb-mp-specs')?.className).toContain('sb-specs--cols-3');
+  });
+
+  it('two groups give exactly cols-2', () => {
+    const { container } = render(
+      <SpecGroups specs={{ vehicle_type: 'car', horse_power_hp: 300, body_type: 'sedan' } as never} locale="ru" />,
+    );
+    expect(container.querySelectorAll('.sb-mp-sgroup')).toHaveLength(2);
+    expect(container.querySelector('.sb-mp-specs')?.className).toContain('sb-specs--cols-2');
   });
 });
 
