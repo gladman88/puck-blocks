@@ -1639,6 +1639,9 @@ button.sb-lang__flag {
 .sb-vcard__name-link {
   color: inherit;
   text-decoration: none;
+  /* The title row lets clicks through to the photo (pointer-events: none);
+     the link itself must take them. */
+  pointer-events: auto;
 }
 .sb-vcard__name-link:hover {
   text-decoration: underline;
