@@ -4608,6 +4608,10 @@ function Footer({
     ] })
   ] }) });
 }
+var STRINGS4 = {
+  ru: { name: "\u0412\u0430\u0448\u0435 \u0438\u043C\u044F", phone: "\u0422\u0435\u043B\u0435\u0444\u043E\u043D", method: "\u0421\u043F\u043E\u0441\u043E\u0431 \u0441\u0432\u044F\u0437\u0438", error: "\u041E\u0448\u0438\u0431\u043A\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437." },
+  en: { name: "Your name", phone: "Phone", method: "Contact method", error: "Could not send. Please try again." }
+};
 function LeadForm({
   heading,
   text,
@@ -4615,8 +4619,10 @@ function LeadForm({
   buttonLabel = "\u0417\u0430\u0431\u0440\u043E\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C",
   successMessage = "\u0421\u043F\u0430\u0441\u0438\u0431\u043E! \u041C\u044B \u0441\u043A\u043E\u0440\u043E \u0441\u0432\u044F\u0436\u0435\u043C\u0441\u044F \u0441 \u0432\u0430\u043C\u0438.",
   endpoint,
-  image
+  image,
+  puck
 }) {
+  const t = STRINGS4[puck?.metadata?.locale === "en" ? "en" : "ru"];
   const [name, setName] = react.useState("");
   const [phone, setPhone] = react.useState("");
   const [method, setMethod] = react.useState("telegram");
@@ -4651,7 +4657,8 @@ function LeadForm({
           {
             className: "sb-input",
             type: "text",
-            placeholder: "\u0412\u0430\u0448\u0435 \u0438\u043C\u044F",
+            placeholder: t.name,
+            "aria-label": t.name,
             value: name,
             onChange: (event) => setName(event.target.value)
           }
@@ -4661,7 +4668,8 @@ function LeadForm({
           {
             className: "sb-input",
             type: "tel",
-            placeholder: "\u0422\u0435\u043B\u0435\u0444\u043E\u043D",
+            placeholder: t.phone,
+            "aria-label": t.phone,
             required: true,
             value: phone,
             onChange: (event) => setPhone(event.target.value)
@@ -4672,18 +4680,18 @@ function LeadForm({
           "select",
           {
             className: "sb-select",
-            "aria-label": contactLabel || "\u0421\u043F\u043E\u0441\u043E\u0431 \u0441\u0432\u044F\u0437\u0438",
+            "aria-label": contactLabel || t.method,
             value: method,
             onChange: (event) => setMethod(event.target.value),
             children: [
               /* @__PURE__ */ jsxRuntime.jsx("option", { value: "telegram", children: "Telegram" }),
               /* @__PURE__ */ jsxRuntime.jsx("option", { value: "whatsapp", children: "WhatsApp" }),
-              /* @__PURE__ */ jsxRuntime.jsx("option", { value: "phone", children: "\u0422\u0435\u043B\u0435\u0444\u043E\u043D" })
+              /* @__PURE__ */ jsxRuntime.jsx("option", { value: "phone", children: t.phone })
             ]
           }
         ),
         /* @__PURE__ */ jsxRuntime.jsx("button", { className: "sb-btn", type: "submit", disabled: status === "sending", children: buttonLabel }),
-        status === "err" ? /* @__PURE__ */ jsxRuntime.jsx("p", { className: "sb-form__status sb-form__status--err", children: "\u041E\u0448\u0438\u0431\u043A\u0430 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437." }) : null
+        status === "err" ? /* @__PURE__ */ jsxRuntime.jsx("p", { className: "sb-form__status sb-form__status--err", children: t.error }) : null
       ] })
     ] }),
     img ? /* @__PURE__ */ jsxRuntime.jsx("div", { className: "sb-leadform__media", children: /* @__PURE__ */ jsxRuntime.jsx("img", { src: img, alt: heading ?? "", loading: "lazy" }) }) : null
@@ -5400,7 +5408,7 @@ var PAGE_STRINGS = {
     categories: "\u041A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438",
     seasonPrices: "\u0426\u0435\u043D\u044B \u043F\u043E \u0441\u0435\u0437\u043E\u043D\u0430\u043C",
     helpTitle: "\u041F\u043E\u043C\u043E\u0436\u0435\u043C \u0432\u044B\u0431\u0440\u0430\u0442\u044C",
-    helpText: "\u0420\u0430\u0441\u0441\u043A\u0430\u0436\u0438\u0442\u0435, \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0432\u0430\u0441 \u0438 \u043A\u0443\u0434\u0430 \u043F\u043B\u0430\u043D\u0438\u0440\u0443\u0435\u0442\u0435 \u0435\u0437\u0434\u0438\u0442\u044C, \u2014 \u043F\u043E\u0434\u0431\u0435\u0440\u0451\u043C \u043C\u0430\u0448\u0438\u043D\u0443 \u0438 \u043F\u0440\u0438\u0448\u043B\u0451\u043C \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u0442\u044B.",
+    helpText: "\u0420\u0430\u0441\u0441\u043A\u0430\u0436\u0438\u0442\u0435, \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0432\u0430\u0441 \u0438 \u043A\u0443\u0434\u0430 \u043F\u043B\u0430\u043D\u0438\u0440\u0443\u0435\u0442\u0435 \u0435\u0437\u0434\u0438\u0442\u044C, \u2014 \u043F\u043E\u0434\u0431\u0435\u0440\u0451\u043C \u0432\u0430\u0440\u0438\u0430\u043D\u0442 \u0438 \u043F\u0440\u0438\u0448\u043B\u0451\u043C \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u0442\u044B.",
     allOf: (_label, n) => `\u0421\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0432\u0441\u0435 \xB7 ${n}`,
     moreModels: "\u0415\u0449\u0451 \u043C\u043E\u0434\u0435\u043B\u0438"
   },
@@ -5447,7 +5455,7 @@ var PAGE_STRINGS = {
     categories: "Categories",
     seasonPrices: "Prices by season",
     helpTitle: "Need help choosing?",
-    helpText: "Tell us how many of you there are and where you plan to go \u2014 we will suggest a car and send free dates.",
+    helpText: "Tell us how many of you there are and where you plan to go \u2014 we will suggest an option and send free dates.",
     allOf: (_label, n) => `See all \xB7 ${n}`,
     moreModels: "More models"
   }

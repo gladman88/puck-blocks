@@ -623,7 +623,7 @@ describe('CategoryAbout', () => {
     ]);
     const help = document.querySelector('.sb-mc-help') as HTMLElement;
     expect(within(help).getByRole('heading', { level: 3 }).textContent).toBe('Поможем выбрать');
-    expect(help.textContent).toContain('подберём машину и пришлём свободные даты');
+    expect(help.textContent).toContain('подберём вариант и пришлём свободные даты');
     expect(within(help).getByRole('link', { name: /Telegram/ }).getAttribute('href')).toBe('https://t.me/x');
     expect(within(help).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toBe('https://wa.me/1');
   });
@@ -632,7 +632,7 @@ describe('CategoryAbout', () => {
     render(<CategoryAbout locale="en" text="Text." telegramUrl="https://t.me/x" />);
     const help = document.querySelector('.sb-mc-help') as HTMLElement;
     expect(within(help).getByRole('heading', { level: 3 }).textContent).toBe('Need help choosing?');
-    expect(help.textContent).toContain('we will suggest a car and send free dates');
+    expect(help.textContent).toContain('we will suggest an option and send free dates');
     expect(within(help).queryByRole('link', { name: /WhatsApp/ })).toBeNull();
     cleanup();
     render(<CategoryAbout locale="en" text="Text." />);

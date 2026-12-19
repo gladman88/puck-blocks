@@ -15,6 +15,12 @@ export interface LeadFormProps {
   image?: string;
 }
 
+/** Own words of the form, not editable: by the page locale. */
+const STRINGS = {
+  ru: { name: 'Ваше имя', phone: 'Телефон', method: 'Способ связи', error: 'Ошибка отправки. Попробуйте ещё раз.' },
+  en: { name: 'Your name', phone: 'Phone', method: 'Contact method', error: 'Could not send. Please try again.' },
+} as const;
+
 type Status = 'idle' | 'sending' | 'ok' | 'err';
 
 /**
@@ -31,7 +37,9 @@ export function LeadForm({
   successMessage = 'Спасибо! Мы скоро свяжемся с вами.',
   endpoint,
   image,
-}: LeadFormProps) {
+  puck,
+}: LeadFormProps & { puck?: { metadata?: { locale?: string } } }) {
+  const t = STRINGS[puck?.metadata?.locale === 'en' ? 'en' : 'ru'];
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   // Telegram first and preselected (owner decision 2026-11-10).
@@ -73,14 +81,16 @@ export function LeadForm({
               <input
                 className="sb-input"
                 type="text"
-                placeholder="Ваше имя"
+                placeholder={t.name}
+                aria-label={t.name}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
               />
               <input
                 className="sb-input"
                 type="tel"
-                placeholder="Телефон"
+                placeholder={t.phone}
+                aria-label={t.phone}
                 required
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
@@ -88,20 +98,20 @@ export function LeadForm({
               {contactLabel ? <label className="sb-leadform__label">{contactLabel}</label> : null}
               <select
                 className="sb-select"
-                aria-label={contactLabel || 'Способ связи'}
+                aria-label={contactLabel || t.method}
                 value={method}
                 onChange={(event) => setMethod(event.target.value)}
               >
                 <option value="telegram">Telegram</option>
                 <option value="whatsapp">WhatsApp</option>
-                <option value="phone">Телефон</option>
+                <option value="phone">{t.phone}</option>
               </select>
               <button className="sb-btn" type="submit" disabled={status === 'sending'}>
                 {buttonLabel}
               </button>
               {status === 'err' ? (
                 <p className="sb-form__status sb-form__status--err">
-                  Ошибка отправки. Попробуйте ещё раз.
+                  {t.error}
                 </p>
               ) : null}
             </form>

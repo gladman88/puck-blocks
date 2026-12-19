@@ -276,7 +276,13 @@ interface LeadFormProps {
  * `endpoint`; with no endpoint it just shows the success message (editor
  * preview). Renders inside a client boundary, so no framework directive needed.
  */
-declare function LeadForm({ heading, text, contactLabel, buttonLabel, successMessage, endpoint, image, }: LeadFormProps): react.JSX.Element;
+declare function LeadForm({ heading, text, contactLabel, buttonLabel, successMessage, endpoint, image, puck, }: LeadFormProps & {
+    puck?: {
+        metadata?: {
+            locale?: string;
+        };
+    };
+}): react.JSX.Element;
 
 type Locale = 'ru' | 'en';
 type Num = number | string | null | undefined;
@@ -1321,7 +1327,7 @@ declare const PAGE_STRINGS: {
         readonly categories: "Категории";
         readonly seasonPrices: "Цены по сезонам";
         readonly helpTitle: "Поможем выбрать";
-        readonly helpText: "Расскажите, сколько вас и куда планируете ездить, — подберём машину и пришлём свободные даты.";
+        readonly helpText: "Расскажите, сколько вас и куда планируете ездить, — подберём вариант и пришлём свободные даты.";
         readonly allOf: (_label: string, n: number) => string;
         readonly moreModels: "Ещё модели";
     };
@@ -1368,7 +1374,7 @@ declare const PAGE_STRINGS: {
         readonly categories: "Categories";
         readonly seasonPrices: "Prices by season";
         readonly helpTitle: "Need help choosing?";
-        readonly helpText: "Tell us how many of you there are and where you plan to go — we will suggest a car and send free dates.";
+        readonly helpText: "Tell us how many of you there are and where you plan to go — we will suggest an option and send free dates.";
         readonly allOf: (_label: string, n: number) => string;
         readonly moreModels: "More models";
     };
