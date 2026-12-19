@@ -3,6 +3,7 @@ import { Section } from '../components/Section';
 import { VehicleBookingModal, type TelegramCatalogUser } from './catalog/VehicleBookingModal';
 import { VehicleCard } from './catalog/VehicleCard';
 import { pluralDays } from './catalog/dates';
+import { cardPriceView } from './catalog/price';
 import type { SiteNav } from './Footer';
 import { FilterBar, defaultFilterState, type CatalogFilterState } from './catalog/FilterBar';
 
@@ -62,8 +63,8 @@ export interface CatalogVehicle {
   free_from: string | null;
   free_from_time: string | null;
   /** Server-computed card prices (same calculation as the booking quote).
-   *  null/absent (incomplete price list or an older backend) → «по запросу» /
-   *  «от N ฿/день» instead of the per-day range and the 7/14/30-day sums. */
+   *  null/absent (incomplete price list or an older backend) → «по запросу»
+   *  instead of the 1-day price and the terms. */
   card_prices?: CardPrices | null;
   /** Directory model of the vehicle (`slug` — its page `/<locale>/<cars|bikes>/<slug>`);
    *  null/absent (no published page, older backend) → the card is not a link. */
@@ -103,8 +104,14 @@ function pluralUnits(n: number, kind: CatalogVehicle['vehicle_type'], lang: 'ru'
 export interface CardPrices {
   per_day_min: string;
   per_day_max: string;
-  quotes: { days: number; total: string }[];
-  /** 30-day discount vs the 1-day rate, whole percent; 0 = no flag. */
+  /** 1-day price — the one the card shows; absent on an older backend
+   *  (then `per_day_max`), null — no tariff for one day. */
+  day_price?: string | null;
+  /** Terms by ascending `days`; `discount_pct` — whole percent off the 1-day
+   *  price (absent on an older backend: only the last term has one). */
+  quotes: { days: number; total: string; discount_pct?: number }[];
+  /** 30-day discount vs the 1-day rate, 0 without a 30-day term. Read only for
+   *  an older backend without `discount_pct`. */
   month_discount_pct: number;
 }
 
@@ -188,8 +195,6 @@ export interface VehicleCatalogProps {
 export const STRINGS = {
   ru: {
     all: 'Все',
-    from: 'от',
-    perDayUnit: '฿/день',
     perDay: 'в сутки',
     days: (n: number) => pluralDays(n, 'ru'),
     book: 'Забронировать',
@@ -230,8 +235,6 @@ export const STRINGS = {
   },
   en: {
     all: 'All',
-    from: 'from',
-    perDayUnit: '฿/day',
     perDay: 'per day',
     days: (n: number) => pluralDays(n, 'en'),
     book: 'Book',
@@ -305,11 +308,12 @@ export function vehicleGroupKey(v: Pick<CatalogVehicle, 'brand' | 'model' | 'yea
   return `${v.brand}:${v.model}:${v.year ?? ''}:${v.color ?? ''}`;
 }
 
-type RepresentativeLike = Pick<CatalogVehicle, 'is_available' | 'free_from' | 'min_price_per_day'>;
+type RepresentativeLike = Pick<CatalogVehicle, 'is_available' | 'free_from' | 'min_price_per_day'> &
+  Partial<Pick<CatalogVehicle, 'card_prices'>>;
 
 /**
  * The unit that stands for a group (catalog card, model-page card, trim):
- * units WITH a price first — then free today → the cheapest of the free ones;
+ * units whose card shows a price (`card_prices`) first, else any with a price — then free today → the cheapest of the free ones;
  * none free → the one freed earliest (units with a date first), then the
  * cheaper. Ties keep the incoming order. The ONE rule for the home catalog and
  * the model / category pages, and the backend's (`ModelPages._unit_order`).
@@ -319,7 +323,8 @@ type RepresentativeLike = Pick<CatalogVehicle, 'is_available' | 'free_from' | 'm
  * although its siblings are bookable (prod 2026-11-11, Zeekr X).
  */
 export function pickRepresentative<T extends RepresentativeLike>(group: readonly T[]): T {
-  const priced = group.filter((v) => v.min_price_per_day !== null);
+  const shown = group.filter((v) => v.card_prices);
+  const priced = shown.length > 0 ? shown : group.filter((v) => v.min_price_per_day !== null);
   const pool = priced.length > 0 ? priced : group;
   const available = pool.filter((v) => v.is_available);
   if (available.length === 0) {
@@ -368,15 +373,33 @@ export function groupVehicles(
 }
 
 /**
+ * The price a card shows — per 1 day: `card_prices.day_price`, else its
+ * `per_day_max` (older backend). `card_prices: null` — the card says «по
+ * запросу», so Infinity (last): its hidden cheapest tariff must not put it
+ * before the priced cars. Only a backend without the field at all falls back
+ * to `min_price_per_day`.
+ */
+export function dayPriceOf(
+  vehicle: Pick<CatalogVehicle, 'min_price_per_day' | 'card_prices'>,
+): number {
+  if (vehicle.card_prices) {
+    const n = parseFloat(cardPriceView(vehicle.card_prices).dayPrice);
+    if (Number.isFinite(n)) return n;
+  }
+  if (vehicle.card_prices === null) return Infinity;
+  return vehicle.min_price_per_day ?? Infinity;
+}
+
+/**
  * Card order of the tab grids (the site's cars/bikes sections, category and
  * type pages): models with a unit free today first, then the cheaper
- * `min_price_per_day` (no price — last), then the incoming order (stable).
+ * 1-day price (`dayPriceOf`; no price — last), then the incoming order (stable).
  * The filter-bar mode (`showFilters`) keeps its own sort and does not use it.
  */
 export function orderCatalogCards<
-  T extends { vehicle: Pick<CatalogVehicle, 'min_price_per_day'>; availableCount: number },
+  T extends { vehicle: Pick<CatalogVehicle, 'min_price_per_day' | 'card_prices'>; availableCount: number },
 >(cards: readonly T[]): T[] {
-  const price = (c: T) => c.vehicle.min_price_per_day ?? Infinity;
+  const price = (c: T) => dayPriceOf(c.vehicle);
   return cards
     .map((c, i) => ({ c, i }))
     .sort((a, b) => {
@@ -647,10 +670,11 @@ export function VehicleCatalog({
     const regularOrder = filters.sort === 'default'
       ? filtered
       : [...filtered].sort((a, b) => {
-        const pa = a.vehicle.min_price_per_day ?? Infinity;
-        const pb = b.vehicle.min_price_per_day ?? Infinity;
-        const dir = filters.sort === 'price_asc' ? 1 : -1;
-        return (pa - pb) * dir;
+        const pa = dayPriceOf(a.vehicle);
+        const pb = dayPriceOf(b.vehicle);
+        // «По запросу» — last in BOTH directions.
+        if (!Number.isFinite(pa) || !Number.isFinite(pb)) return Number(!Number.isFinite(pa)) - Number(!Number.isFinite(pb));
+        return filters.sort === 'price_asc' ? pa - pb : pb - pa;
       });
 
     if (availableOnly) return regularOrder;
@@ -667,7 +691,11 @@ export function VehicleCatalog({
     const rest = vehicles
       .filter((v) => vehicleGroupKey(v) === key && v.id !== selected.id)
       .map((v, i) => ({ v, i }))
-      .sort((a, b) => (a.v.min_price_per_day ?? Infinity) - (b.v.min_price_per_day ?? Infinity) || a.i - b.i)
+      .sort((a, b) => {
+        const pa = dayPriceOf(a.v);
+        const pb = dayPriceOf(b.v);
+        return pa === pb ? a.i - b.i : pa < pb ? -1 : 1;
+      })
       .map(({ v }) => v.id);
     return [selected.id, ...rest];
   }, [selected, vehicles]);

@@ -1183,7 +1183,6 @@ export function VehicleBookingModal({
   const fallbackImg = safeImageUrl(vehicle.photo_url ?? '') || '';
   const gallery = galleryUrls.length ? galleryUrls : fallbackImg ? [fallbackImg] : [];
   const mainImg = gallery[gi] || fallbackImg || '';
-  const price = d?.min_price_per_day ?? vehicle.min_price_per_day;
 
   // «Все цены»: seasons × periods (`pricing_seasons`). An older backend has
   // only today's tariff ladder (`pricing_table`) — shown as one row of the
@@ -1505,7 +1504,7 @@ export function VehicleBookingModal({
           ) : stage === 'detail' ? (
             <div className="sb-modal__body sb-vd">
               {/* Cover — the catalog card's look: photo gallery, name, status,
-                  per-day range and 7/14/30-day sums (CardPriceOverlay). */}
+                  1-day price and the terms with discounts (CardPriceOverlay). */}
               <div className="sb-vd__hero">
                 {/* Scroll-snap track — one slide per image; native swipe + snap. */}
                 <div className="sb-vd__frame" ref={trackRef} onScroll={onTrackScroll}>
@@ -1557,7 +1556,6 @@ export function VehicleBookingModal({
                     statusText={coverStatus.text}
                     statusTone={coverStatus.tone}
                     prices={d.card_prices ?? vehicle.card_prices ?? null}
-                    minPricePerDay={price ?? null}
                     strings={CATALOG_STRINGS[locale]}
                   />
                 ) : null}

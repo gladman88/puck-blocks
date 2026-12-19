@@ -16,10 +16,11 @@ const NB = '\u00a0';
 const prices: CardPrices = {
   per_day_min: '1400.00',
   per_day_max: '2000.00',
+  day_price: '2000.00',
   quotes: [
-    { days: 7, total: '12600.00' },
-    { days: 14, total: '23800.00' },
-    { days: 30, total: '42000.00' },
+    { days: 7, total: '12600.00', discount_pct: 10 },
+    { days: 14, total: '23800.00', discount_pct: 15 },
+    { days: 30, total: '42000.00', discount_pct: 30 },
   ],
   month_discount_pct: 30,
 };
@@ -81,15 +82,15 @@ function stubCatalogFetch(vehicles: unknown[], categories: unknown[] = [cat]) {
 }
 
 describe('VehicleCard', () => {
-  it('renders name, year, status, per-day range and three sums', () => {
+  it('renders name, year, status, one 1-day price and three sums', () => {
     const { container } = renderCard();
     expect(screen.getByRole('heading', { name: 'BYD Seal 308' })).toBeTruthy();
     expect(container.querySelector('.sb-vcard__sub')?.textContent).toContain('2024');
     expect(container.querySelector('.sb-vcard__status--available')?.textContent).toBe('Свободно сегодня');
     const range = container.querySelector('.sb-vcard__range')!;
     expect(range.querySelector('small')?.textContent).toBe('в сутки');
-    expect(range.querySelector('b')?.textContent).toBe(`1${NB}400 – 2${NB}000${NB}฿`);
-    expect(range.querySelector('b span')?.textContent).toBe(`1${NB}400`); // min is the gold part
+    expect(range.querySelector('b')?.textContent).toBe(`2${NB}000${NB}฿`); // one price, no range
+    expect(range.querySelector('b span')).toBeNull();
     const tiles = Array.from(container.querySelectorAll('.sb-vcard__tile'));
     expect(tiles.map((t) => t.querySelector('.sb-vcard__tile-days')?.textContent)).toEqual(['7 дней', '14 дней', '30 дней']);
     expect(tiles.map((t) => t.querySelector('.sb-vcard__tile-sum')?.textContent)).toEqual([
@@ -105,16 +106,66 @@ describe('VehicleCard', () => {
     expect(again.container.querySelector('.sb-vcard__status')?.textContent).toBe('Свободно');
   });
 
-  it('month tile shows discount only when > 0', () => {
+  it('every term with a discount > 0 has a badge; the last tile is the highlighted one', () => {
     const { container } = renderCard();
     const best = container.querySelector('.sb-vcard__tile--best')!;
     expect(best.querySelector('.sb-vcard__tile-days')?.textContent).toBe('30 дней');
     expect(best.querySelector('.sb-vcard__flag')?.textContent).toBe('−30%');
-    expect(container.querySelectorAll('.sb-vcard__flag')).toHaveLength(1);
+    expect(Array.from(container.querySelectorAll('.sb-vcard__flag')).map((f) => f.textContent)).toEqual([
+      '−10%',
+      '−15%',
+      '−30%',
+    ]);
     cleanup();
-    const zero = renderCard({ vehicle: { ...vehicle, card_prices: { ...prices, month_discount_pct: 0 } } });
+    const zero = renderCard({
+      vehicle: {
+        ...vehicle,
+        card_prices: { ...prices, quotes: prices.quotes.map((q) => ({ ...q, discount_pct: 0 })) },
+      },
+    });
     expect(zero.container.querySelector('.sb-vcard__tile--best')).not.toBeNull();
     expect(zero.container.querySelector('.sb-vcard__flag')).toBeNull();
+  });
+
+  it('older backend (no day_price / discount_pct): price is per_day_max, only the last term has a badge', () => {
+    const old = {
+      per_day_min: '1400.00',
+      per_day_max: '2000.00',
+      quotes: [
+        { days: 7, total: '12600.00' },
+        { days: 30, total: '42000.00' },
+      ],
+      month_discount_pct: 30,
+    };
+    const { container } = renderCard({ vehicle: { ...vehicle, card_prices: old } });
+    expect(container.querySelector('.sb-vcard__range b')?.textContent).toBe(`2${NB}000${NB}฿`);
+    expect(Array.from(container.querySelectorAll('.sb-vcard__flag')).map((f) => f.textContent)).toEqual(['−30%']);
+    expect(container.querySelector('.sb-vcard__tile--best .sb-vcard__flag')).not.toBeNull();
+  });
+
+  it('terms [3, 7, 14] get badges 8 / 17 / 24 and the 14-day tile is highlighted', () => {
+    const { container } = renderCard({
+      vehicle: {
+        ...vehicle,
+        card_prices: {
+          per_day_min: '9120.00',
+          per_day_max: '12000.00',
+          day_price: '12000.00',
+          month_discount_pct: 24,
+          quotes: [
+            { days: 3, total: '33000.00', discount_pct: 8 },
+            { days: 7, total: '70000.00', discount_pct: 17 },
+            { days: 14, total: '128000.00', discount_pct: 24 },
+          ],
+        },
+      },
+    });
+    expect(Array.from(container.querySelectorAll('.sb-vcard__flag')).map((f) => f.textContent)).toEqual([
+      '−8%',
+      '−17%',
+      '−24%',
+    ]);
+    expect(container.querySelector('.sb-vcard__tile--best .sb-vcard__tile-days')?.textContent).toBe('14 дней');
   });
 
   it('one type step for the whole tile row, by its longest sum', () => {
@@ -135,9 +186,9 @@ describe('VehicleCard', () => {
     ).toEqual(['sb-vcard__tiles--xl']);
   });
 
-  it('no card_prices falls back to from-price / on request', () => {
+  it('no card_prices: «по запросу», no from-price', () => {
     const { container } = renderCard({ vehicle: { ...vehicle, card_prices: null, min_price_per_day: 5000 } });
-    expect(container.querySelector('.sb-vcard__range')?.textContent).toBe(`от 5${NB}000 ฿/день`);
+    expect(container.querySelector('.sb-vcard__range')?.textContent).toBe('по запросу');
     expect(container.querySelector('.sb-vcard__tiles')).toBeNull();
     cleanup();
     // Older backend: no field at all, no price either.
@@ -239,7 +290,7 @@ describe('VehicleCard', () => {
     expect(statuses).toContain('busy');
     expect(statuses).toContain('free from 01 Aug');
     expect(container.textContent).toContain('on request');
-    expect(container.textContent).toContain(`from 1${NB}400 ฿/day`);
+    expect(container.textContent).toContain(`per day2${NB}000${NB}฿`);
     // Nothing Russian left on the English page.
     expect(container.textContent).not.toMatch(/[а-яё]/i);
   });
@@ -380,14 +431,13 @@ describe('VehicleCard', () => {
     const sums = [...document.querySelectorAll('.sb-vcard__tile-sum')].map((e) => e.textContent!.replace(/\s/g, ' '));
     expect(sums).toEqual(['24 500 ฿', '42 000 ฿', '65 001 ฿']);
   });
-  it('fractional per-day range is rounded up to whole baht, no fraction style', () => {
+  it('fractional 1-day price is rounded up to whole baht, no fraction style', () => {
     const { container } = renderCard({ vehicle: { ...vehicle, card_prices: { per_day_min: '1833.33', per_day_max: '2500.00', month_discount_pct: 27,
       quotes: [{ days: 7, total: '16100.00' }, { days: 14, total: '29400.00' }, { days: 30, total: '55000.00' }] } } });
     const range = container.querySelector('.sb-vcard__range')!;
     expect(range.classList.contains('sb-vcard__range--fraction')).toBe(false);
     expect(container.querySelector('[class*="--fraction"]')).toBeNull();
-    expect(range.querySelector('b')?.textContent).toBe(`1${NB}834 – 2${NB}500${NB}฿`);
-    expect(range.querySelector('b span')?.textContent).toBe(`1${NB}834`);
+    expect(range.querySelector('b')?.textContent).toBe(`2${NB}500${NB}฿`);
   });
 
   it('copied plate is mounted before the click (so it can slide in) and empty until shown', () => {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PriceGrid, periodLabel, seasonLabel, type PricingPeriod, type PricingSeason } from './PriceGrid';
 
 afterEach(cleanup);
@@ -145,7 +145,7 @@ describe('PriceGrid', () => {
     expect(root.querySelector('.sb-pgrid__legend')?.textContent).toBe(
       'Столбец — срок всей аренды в днях, строка — сезон. Если аренда захватывает два сезона, дни каждого сезона считаются по его цене.',
     );
-    expect(root.querySelectorAll('p')).toHaveLength(2);
+    expect(root.querySelectorAll(':scope > p')).toHaveLength(2);
     expect(root.textContent).not.toMatch(/Пример/);
   });
 
@@ -158,5 +158,64 @@ describe('PriceGrid', () => {
     expect(periodLabel({ min_days: 1, max_days: 1 }, 'ru')).toBe('1 день');
     expect(periodLabel({ min_days: 1, max_days: 29 }, 'en')).toBe('1–29');
     expect(periodLabel({ min_days: 30, max_days: null }, 'en')).toBe('30+');
+  });
+
+  describe('phone list', () => {
+    const list = () => document.querySelector('.sb-pgrid__list')!;
+    const lrows = () => Array.from(list().querySelectorAll('li')).map((li) => li.textContent);
+    const btns = () => Array.from(list().querySelectorAll('.sb-pgrid__seasons button'));
+
+    it('opens the season holding the reference date, else the first', () => {
+      render(<PriceGrid periods={PERIODS} seasons={SEASONS} referenceDate="2026-12-20" locale="ru" />);
+      expect(btns().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+      expect(list().querySelector('.sb-pgrid__seasons')?.getAttribute('role')).toBe('group');
+      expect(lrows()[0]).toBe(`1 день17${NB}000${NB}฿`);
+      cleanup();
+      render(<PriceGrid periods={PERIODS} seasons={SEASONS} referenceDate={null} locale="ru" />);
+      expect(btns().map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    });
+
+    it('rows, labels, discounts from the 1-day price; switching', () => {
+      render(<PriceGrid periods={PERIODS} seasons={SEASONS} referenceDate={REF} locale="ru" />);
+      const labs = Array.from(list().querySelectorAll('li span')).map((x) => x.textContent);
+      expect(labs).toEqual(['1 день', '2–3 дня', '4–7 дней', '8–14 дней', '15–27 дней', 'от 28 дней']);
+      expect(list().querySelectorAll('li em')[0].textContent).toBe('−9%');
+      expect(list().querySelector('li:last-child')!.classList.contains('is-best')).toBe(true);
+      fireEvent.click(btns()[1]);
+      expect(btns()[1].getAttribute('aria-pressed')).toBe('true');
+      // Dec: 17000 day price, a missing 8–14 price → no row; 1667 → −90%.
+      expect(list().querySelectorAll('li')).toHaveLength(5);
+      expect(list().querySelectorAll('li em')[0].textContent).toBe('−90%');
+    });
+
+    it('a season with only the 28+ price: one row, no discount', () => {
+      render(
+        <PriceGrid
+          periods={PERIODS}
+          referenceDate={REF}
+          seasons={[{ start_date: '2027-01-01', end_date: '2027-01-31', prices: [null, null, null, null, null, '1500.00'] }]}
+          locale="ru"
+        />,
+      );
+      expect(btns()).toHaveLength(0);
+      expect(list().querySelector('.sb-pgrid__season')?.textContent).toBe('Январь2027');
+      expect(list().querySelectorAll('li')).toHaveLength(1);
+      expect(list().querySelector('li em')).toBeNull();
+    });
+
+    it('a picked season that left seasons falls back to the default', () => {
+      const { rerender } = render(<PriceGrid periods={PERIODS} seasons={SEASONS} referenceDate={REF} locale="ru" />);
+      fireEvent.click(btns()[1]);
+      rerender(<PriceGrid periods={PERIODS} seasons={[SEASONS[0], { ...SEASONS[1], start_date: '2026-12-02' }]} referenceDate={REF} locale="ru" />);
+      expect(btns().map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    });
+
+    it('en strings and legend', () => {
+      render(<PriceGrid periods={PERIODS} seasons={SEASONS} referenceDate={REF} locale="en" />);
+      const labs = Array.from(list().querySelectorAll('li span')).map((x) => x.textContent);
+      expect(labs).toEqual(['1 day', '2–3 days', '4–7 days', '8–14 days', '15–27 days', '28+ days']);
+      expect(list().textContent).not.toMatch(/[а-яё]/i);
+      expect(list().querySelector('.sb-pgrid__legend')?.textContent).not.toMatch(/column|row/i);
+    });
   });
 });

@@ -530,8 +530,8 @@ interface CatalogVehicle {
     free_from: string | null;
     free_from_time: string | null;
     /** Server-computed card prices (same calculation as the booking quote).
-     *  null/absent (incomplete price list or an older backend) → «по запросу» /
-     *  «от N ฿/день» instead of the per-day range and the 7/14/30-day sums. */
+     *  null/absent (incomplete price list or an older backend) → «по запросу»
+     *  instead of the 1-day price and the terms. */
     card_prices?: CardPrices | null;
     /** Directory model of the vehicle (`slug` — its page `/<locale>/<cars|bikes>/<slug>`);
      *  null/absent (no published page, older backend) → the card is not a link. */
@@ -549,11 +549,18 @@ declare function vehicleModelHref(v: Pick<CatalogVehicle, 'vehicle_type' | 'vehi
 interface CardPrices {
     per_day_min: string;
     per_day_max: string;
+    /** 1-day price — the one the card shows; absent on an older backend
+     *  (then `per_day_max`), null — no tariff for one day. */
+    day_price?: string | null;
+    /** Terms by ascending `days`; `discount_pct` — whole percent off the 1-day
+     *  price (absent on an older backend: only the last term has one). */
     quotes: {
         days: number;
         total: string;
+        discount_pct?: number;
     }[];
-    /** 30-day discount vs the 1-day rate, whole percent; 0 = no flag. */
+    /** 30-day discount vs the 1-day rate, 0 without a 30-day term. Read only for
+     *  an older backend without `discount_pct`. */
     month_discount_pct: number;
 }
 /**
@@ -634,8 +641,6 @@ interface VehicleCatalogProps {
 declare const STRINGS: {
     readonly ru: {
         readonly all: "Все";
-        readonly from: "от";
-        readonly perDayUnit: "฿/день";
         readonly perDay: "в сутки";
         readonly days: (n: number) => string;
         readonly book: "Забронировать";
@@ -675,8 +680,6 @@ declare const STRINGS: {
     };
     readonly en: {
         readonly all: "All";
-        readonly from: "from";
-        readonly perDayUnit: "฿/day";
         readonly perDay: "per day";
         readonly days: (n: number) => string;
         readonly book: "Book";
@@ -726,10 +729,10 @@ interface VehicleGroup {
 /** One card = one model: identical units share brand/model/year/colour. The
  *  SAME key decides which units' availability the booking calendar merges. */
 declare function vehicleGroupKey(v: Pick<CatalogVehicle, 'brand' | 'model' | 'year' | 'color'>): string;
-type RepresentativeLike = Pick<CatalogVehicle, 'is_available' | 'free_from' | 'min_price_per_day'>;
+type RepresentativeLike = Pick<CatalogVehicle, 'is_available' | 'free_from' | 'min_price_per_day'> & Partial<Pick<CatalogVehicle, 'card_prices'>>;
 /**
  * The unit that stands for a group (catalog card, model-page card, trim):
- * units WITH a price first — then free today → the cheapest of the free ones;
+ * units whose card shows a price (`card_prices`) first, else any with a price — then free today → the cheapest of the free ones;
  * none free → the one freed earliest (units with a date first), then the
  * cheaper. Ties keep the incoming order. The ONE rule for the home catalog and
  * the model / category pages, and the backend's (`ModelPages._unit_order`).
@@ -749,11 +752,11 @@ declare function groupVehicles(vehicles: readonly CatalogVehicle[], keyFn?: (v: 
 /**
  * Card order of the tab grids (the site's cars/bikes sections, category and
  * type pages): models with a unit free today first, then the cheaper
- * `min_price_per_day` (no price — last), then the incoming order (stable).
+ * 1-day price (`dayPriceOf`; no price — last), then the incoming order (stable).
  * The filter-bar mode (`showFilters`) keeps its own sort and does not use it.
  */
 declare function orderCatalogCards<T extends {
-    vehicle: Pick<CatalogVehicle, 'min_price_per_day'>;
+    vehicle: Pick<CatalogVehicle, 'min_price_per_day' | 'card_prices'>;
     availableCount: number;
 }>(cards: readonly T[]): T[];
 type PuckInjected = {
@@ -826,10 +829,7 @@ declare function ContactIcon({ kind, className }: ContactIconProps): react.JSX.E
 
 /** Card strings — a subset of `STRINGS` in VehicleCatalog.tsx (ru + en there). */
 interface VehicleCardStrings {
-    from: string;
-    /** «฿/день» — unit of the from-price fallback (no `card_prices`). */
-    perDayUnit: string;
-    /** «в сутки» — caption of the per-day range. */
+    /** «в сутки» — caption of the 1-day price. */
     perDay: string;
     onRequest: string;
     busy: string;
@@ -869,7 +869,7 @@ interface VehicleCardProps {
 declare function formatCardDate(iso: string, locale: 'ru' | 'en'): string;
 /**
  * Catalog card (approved 2026-11-04): 4:5 photo with the name on top and
- * «status — per-day range» + 7/14/30-day sums at the bottom, then a strip with
+ * «status — 1-day price» + the category's terms at the bottom, then a strip with
  * «Забронировать» and «Поделиться». Every size scales with the card width
  * (container queries, `--sb-vcard-u` in styles.css). Prices come from the
  * server (`card_prices`) — no arithmetic here.
@@ -877,9 +877,10 @@ declare function formatCardDate(iso: string, locale: 'ru' | 'en'): string;
 declare function VehicleCard({ vehicle: v, total, availableCount, categoryName, hasCompleteDateRange, locale, strings: t, referralCode, onOpen, href, }: VehicleCardProps): react.JSX.Element;
 
 /**
- * Parts shared by the catalog card (`VehicleCard`) and the cover of the vehicle
- * window (`VehicleBookingModal`, «детали»): the name block and the bottom
- * overlay «status — per-day range» + 7/14/30-day sums. Classes are the card's
+ * Parts shared by the catalog card (`VehicleCard`), the cover of the vehicle
+ * window (`VehicleBookingModal`, «детали») and the model page hero
+ * (`ModelHero`): the name block and the price block `PriceBlock` — «status —
+ * 1-day price» + the terms with their discounts. Classes are the card's
  * (`sb-vcard__*`); every size is `N * --sb-vcard-u`, which the card scales with
  * its width and the window pins to 1px. Prices come from the server
  * (`card_prices`) — no arithmetic here beyond rounding up to whole baht.
@@ -887,27 +888,31 @@ declare function VehicleCard({ vehicle: v, total, availableCount, categoryName, 
 type CardStatusTone = 'available' | 'free' | 'busy';
 /** A subset of `STRINGS` in VehicleCatalog.tsx (ru + en there). */
 interface CardPriceOverlayStrings {
-    from: string;
-    /** «฿/день» — unit of the from-price fallback (no `card_prices`). */
-    perDayUnit: string;
-    /** «в сутки» — caption of the per-day range. */
+    /** «в сутки» — caption of the 1-day price. */
     perDay: string;
     onRequest: string;
     days: (n: number) => string;
 }
-interface CardPriceOverlayProps {
+interface PriceBlockProps {
     statusText: string;
     statusTone: CardStatusTone;
     prices: CardPrices | null;
-    /** Fallback «от N ฿/день» when there are no `card_prices`. */
-    minPricePerDay: number | null;
     strings: CardPriceOverlayStrings;
-    /** Status and range fade out (the card's «copied» plate takes their row). */
+    /** Status and price fade out (the card's «copied» plate takes their row). */
     dimmed?: boolean;
     /** Rendered inside the status row (the card's «Ссылка скопирована» plate). */
     statusSlot?: ReactNode;
 }
-declare function CardPriceOverlay({ statusText, statusTone, prices, minPricePerDay, strings: t, dimmed, statusSlot, }: CardPriceOverlayProps): react.JSX.Element;
+type CardPriceOverlayProps = PriceBlockProps;
+/**
+ * The price block: status + «в сутки 12 000 ฿» + a tile per term with its sum;
+ * a term with a discount carries a «−N%» badge (the last one — filled, the
+ * others — outlined). Without `card_prices` — «по запросу», no tiles. Drawn by
+ * the card / window (inside `.sb-vcard__over`) and by the model page hero.
+ */
+declare function PriceBlock({ statusText, statusTone, prices, strings: t, dimmed, statusSlot, }: PriceBlockProps): react.JSX.Element;
+/** Bottom overlay of the card photo / the window cover: `PriceBlock` over the photo. */
+declare function CardPriceOverlay(props: CardPriceOverlayProps): react.JSX.Element;
 /** Name + «год · категория» — top of the card photo and of the window cover. */
 declare function CardTitle({ name, year, categoryName, stepTitle, href, }: {
     name: string;
@@ -942,7 +947,7 @@ declare function formatMoney(value: string | number | null | undefined): string;
  * 2000 → «2 000». Groups are split by a non-breaking space so a price never
  * wraps. The epsilon keeps a float that is whole in fact (2000.0000000001
  * after a division on the server side) from being bumped to the next baht.
- * Used by the card and the vehicle window (per-day range, 7/14/30-day sums,
+ * Used by the card and the vehicle window (1-day price, term sums,
  * the season price grid); the booking «Стоимость» block keeps exact sums.
  */
 declare function formatBahtCeil(value: number | string): string;
@@ -1050,24 +1055,8 @@ declare function defaultVersion(versions: readonly ModelVersion[], defaultUnitId
 declare function trimLabel(trim: string, baseLabel: string): string;
 /** Line under the trim caption: seats when the trims differ by them, else the year. */
 declare function versionSubtitle(version: ModelVersion, versions: readonly ModelVersion[], seatsCount: (n: number) => string): string;
-/** Price block of a trim: «от N ฿ / сутки», its rental condition and the
- *  1-day price — all from the server (`card_prices`), rounded up to baht. */
-interface VersionPrice {
-    /** Lowest per-day price, formatted («4 334»); null — on request. */
-    from: string | null;
-    /** 1-day (highest) per-day price; null when it equals `from` or is unknown. */
-    maxDay: string | null;
-    /** Shortest rental that gets `from` (the unit's `price_from_min_days`). */
-    minDays: number | null;
-}
-declare function versionPrice(unit: CatalogModelUnit): VersionPrice;
 /** Editor text → paragraphs (split on blank lines, empty ones dropped). */
 declare function splitParagraphs(text: string): string[];
-/** Cheapest «from» price of the models and the rental it needs (server values). */
-declare function cheapestModel(models: readonly CatalogModelPage[]): {
-    price: string;
-    minDays: number | null;
-} | null;
 
 /** What the HOST passes to open the booking window (same props the catalog
  *  block forwards to `VehicleBookingModal`). */
@@ -1111,9 +1100,9 @@ interface ModelHeroProps {
 }
 /**
  * First screen of a model page (approved mockup): gallery on the left, the
- * booking card on the right — tags, h1, trim switcher, «from» price with its
- * rental condition, status, 7/14/30-day sums, deposit, «Забронировать» and
- * «Задать вопрос». Needs `ModelPageProvider`.
+ * booking card on the right — tags, h1, trim switcher, the shared price block
+ * (`PriceBlock`: status, 1-day price, terms with discounts), deposit,
+ * «Забронировать» and «Задать вопрос». Needs `ModelPageProvider`.
  */
 declare function ModelHero({ crumbs, telegramUrl: tgRaw, whatsappUrl: waRaw }: ModelHeroProps): react.JSX.Element | null;
 
@@ -1147,7 +1136,7 @@ interface SpecGroupsProps {
 declare function SpecGroups({ specs, eyebrow, locale: localeProp }: SpecGroupsProps): react.JSX.Element | null;
 
 /**
- * «Комплектации»: a card per trim — photo, seats, per-day range, 30 days,
+ * «Комплектации»: a card per trim — photo, seats, 1-day price, the longest term,
  * when it is free — and «Выбрать», which switches the hero to that trim and
  * scrolls back to it. Renders nothing when the model has one trim.
  */
@@ -1199,20 +1188,22 @@ interface CategoryHeaderProps {
 }
 /**
  * Top of a category / type page: breadcrumbs, h1 (wraps balanced, never cut), the
- * figures line (models · from N ฿/day for M+ days · free today) and a row of
+ * figures line (models · free today) and a row of
  * links to the PUBLISHED categories of the section with model counters.
  */
 declare function CategoryHeader({ locale, section, h1, crumbs, models, sectionModels, categories, currentSlug, }: CategoryHeaderProps): react.JSX.Element;
 
 /**
- * Bottom bar of a model page on phones (≤640px, styles.css): «от N ฿ / сутки»,
- * a round Telegram button and «Забронировать». Fixed to the bottom with the
- * safe-area inset; a spacer of the same height (also phone-only) keeps the end
- * of the page from hiding under it — nothing moves when it shows. Needs
- * `ModelPageProvider`.
+ * Bottom bar of a model page on phones (≤640px, styles.css): a round Telegram
+ * button, a round WhatsApp button (each only with a safe link) and
+ * «Забронировать» over the rest of the width. No price — it is on the page.
+ * Fixed to the bottom with the safe-area inset; a spacer of the same height
+ * (also phone-only) keeps the end of the page from hiding under it — nothing
+ * moves when it shows. Needs `ModelPageProvider`.
  */
-declare function MobileBookingBar({ telegramUrl: tgRaw }: {
+declare function MobileBookingBar({ telegramUrl: tgRaw, whatsappUrl: waRaw, }: {
     telegramUrl?: string;
+    whatsappUrl?: string;
 }): react.JSX.Element | null;
 
 /**
@@ -1247,14 +1238,13 @@ interface SectionHeadingProps {
     locale: 'ru' | 'en';
     section: 'cars' | 'bikes';
     category: CatalogCategoryPage;
-    /** Models of the category (all of them — the counter and the «from» price). */
+    /** Models of the category (all of them — the counter). */
     models: CatalogModelPage[];
     /** id of the h2 (the host's group `aria-labelledby`). */
     id?: string;
 }
 /**
- * Head of a category group on a type page: the category name, «N моделей · от
- * X ฿» and, with more than three models and a published category page, the
+ * Head of a category group on a type page: the category name, «N моделей» and, with more than three models and a published category page, the
  * «Все {категория} · N →» link to it.
  */
 declare function SectionHeading({ locale, section, category, models, id }: SectionHeadingProps): react.JSX.Element;
@@ -1293,10 +1283,6 @@ declare const PAGE_STRINGS: {
         readonly baseTrim: "Базовая";
         readonly trims: "Комплектации";
         readonly seatsCount: (n: number) => string;
-        readonly from: "от";
-        readonly perDay: "/ сутки";
-        readonly priceNote: (minDays: number | null, maxDay: string | null) => string;
-        readonly onRequest: "Цена по запросу";
         readonly days: (n: number) => string;
         readonly deposit: "Депозит";
         readonly or: "или";
@@ -1324,7 +1310,6 @@ declare const PAGE_STRINGS: {
         readonly groupBody: "Кузов и салон";
         readonly seatsRow: "Мест";
         readonly perDayRow: "В сутки";
-        readonly monthRow: "30 дней";
         readonly freeRow: "Свободна";
         readonly freeNow: "сейчас";
         readonly freeFrom: (date: string) => string;
@@ -1332,13 +1317,11 @@ declare const PAGE_STRINGS: {
         readonly choose: "Выбрать";
         readonly chosen: "Выбрана";
         readonly modelsCount: (n: number) => string;
-        readonly statsPrice: (minDays: number | null) => string;
         readonly statsFree: (n: number) => string;
         readonly categories: "Категории";
         readonly seasonPrices: "Цены по сезонам";
         readonly helpTitle: "Поможем выбрать";
         readonly helpText: "Расскажите, сколько вас и куда планируете ездить, — подберём машину и пришлём свободные даты.";
-        readonly groupStats: (n: number, price: string | null) => string;
         readonly allOf: (_label: string, n: number) => string;
         readonly moreModels: "Ещё модели";
     };
@@ -1347,10 +1330,6 @@ declare const PAGE_STRINGS: {
         readonly baseTrim: "Standard";
         readonly trims: "Trims";
         readonly seatsCount: (n: number) => string;
-        readonly from: "from";
-        readonly perDay: "/ day";
-        readonly priceNote: (minDays: number | null, maxDay: string | null) => string;
-        readonly onRequest: "Price on request";
         readonly days: (n: number) => string;
         readonly deposit: "Deposit";
         readonly or: "or";
@@ -1378,7 +1357,6 @@ declare const PAGE_STRINGS: {
         readonly groupBody: "Body and interior";
         readonly seatsRow: "Seats";
         readonly perDayRow: "Per day";
-        readonly monthRow: "30 days";
         readonly freeRow: "Available";
         readonly freeNow: "now";
         readonly freeFrom: (date: string) => string;
@@ -1386,16 +1364,14 @@ declare const PAGE_STRINGS: {
         readonly choose: "Choose";
         readonly chosen: "Chosen";
         readonly modelsCount: (n: number) => string;
-        readonly statsPrice: (minDays: number | null) => string;
         readonly statsFree: (n: number) => string;
         readonly categories: "Categories";
         readonly seasonPrices: "Prices by season";
         readonly helpTitle: "Need help choosing?";
         readonly helpText: "Tell us how many of you there are and where you plan to go — we will suggest a car and send free dates.";
-        readonly groupStats: (n: number, price: string | null) => string;
         readonly allOf: (_label: string, n: number) => string;
         readonly moreModels: "More models";
     };
 };
 
-export { AboutPromo, type AboutPromoProps, Breadcrumbs, STRINGS as CATALOG_STRINGS, CardPriceOverlay, type CardPriceOverlayProps, type CardPriceOverlayStrings, type CardPrices, type CardStatusTone, CardTitle, type CatalogCategory, type CatalogCategoryPage, type CatalogFilterState, type CatalogGalleryImage, type CatalogModelPage, type CatalogModelPageCategory, type CatalogModelPageDetail, type CatalogModelRedirect, type CatalogModelUnit, type CatalogPreload, type CatalogSortOption, type CatalogVehicle, type CatalogVehicleDetail, CategoryAbout, type CategoryAboutProps, CategoryHeader, type CategoryHeaderProps, ContactIcon, type ContactKind, type Crumb, FeatureCards, type FeatureCardsProps, type FeatureItem, Footer, type FooterColumn, type FooterProps, Hero, type HeroProps, LanguageSwitcher, type LanguageSwitcherProps, LeadForm, type LeadFormProps, MODEL_HERO_ID, MapContacts, type MapContactsProps, type MediaReview, MobileBookingBar, ModelGrid, type ModelGridProps, ModelHero, type ModelHeroProps, ModelOverview, type ModelOverviewProps, ModelPageProvider, type ModelPageProviderProps, type ModelPageState, type ModelVersion, type NavLink, PAGE_STRINGS, type PageBookingConfig, PriceGrid, type PriceGridProps, type PricingPeriod, type PricingSeason, type Props, ReviewsCarousel, type ReviewsCarouselProps, RichText, type RichTextProps, type RootProps, SeasonPrices, SectionGroup, type SectionGroupProps, SectionHeading, type SectionHeadingProps, SiteHeader, type SiteHeaderProps, type SiteLocale, type SiteNav, type SiteNavCategory, SpecGroups, type SpecGroupsProps, type SpecRow, StatCounters, type StatCountersProps, type StatItem, type TelegramCatalogUser, type TermItem, TermsAccordion, type TermsAccordionProps, type TextReview, TrimCompare, VehicleBookingModal, type VehicleBookingModalProps, VehicleCard, type VehicleCardProps, type VehicleCardStrings, VehicleCatalog, type VehicleCatalogProps, type VehicleGroup, type VehicleSpecs, type VersionPrice, buildSpecRows, buildVersions, categoryLabel, cheapestModel, defaultVersion, formatBahtCeil, formatCardDate, formatDayPrice, formatMoney, groupVehicles, isCurrentSeason, orderCatalogCards, periodLabel, pickRepresentative, puckConfig, seasonLabel, splitParagraphs, trimLabel, useModelPage, vehicleGroupKey, vehicleModelHref, versionPrice, versionSubtitle, withLinkBase };
+export { AboutPromo, type AboutPromoProps, Breadcrumbs, STRINGS as CATALOG_STRINGS, CardPriceOverlay, type CardPriceOverlayProps, type CardPriceOverlayStrings, type CardPrices, type CardStatusTone, CardTitle, type CatalogCategory, type CatalogCategoryPage, type CatalogFilterState, type CatalogGalleryImage, type CatalogModelPage, type CatalogModelPageCategory, type CatalogModelPageDetail, type CatalogModelRedirect, type CatalogModelUnit, type CatalogPreload, type CatalogSortOption, type CatalogVehicle, type CatalogVehicleDetail, CategoryAbout, type CategoryAboutProps, CategoryHeader, type CategoryHeaderProps, ContactIcon, type ContactKind, type Crumb, FeatureCards, type FeatureCardsProps, type FeatureItem, Footer, type FooterColumn, type FooterProps, Hero, type HeroProps, LanguageSwitcher, type LanguageSwitcherProps, LeadForm, type LeadFormProps, MODEL_HERO_ID, MapContacts, type MapContactsProps, type MediaReview, MobileBookingBar, ModelGrid, type ModelGridProps, ModelHero, type ModelHeroProps, ModelOverview, type ModelOverviewProps, ModelPageProvider, type ModelPageProviderProps, type ModelPageState, type ModelVersion, type NavLink, PAGE_STRINGS, type PageBookingConfig, PriceBlock, type PriceBlockProps, PriceGrid, type PriceGridProps, type PricingPeriod, type PricingSeason, type Props, ReviewsCarousel, type ReviewsCarouselProps, RichText, type RichTextProps, type RootProps, SeasonPrices, SectionGroup, type SectionGroupProps, SectionHeading, type SectionHeadingProps, SiteHeader, type SiteHeaderProps, type SiteLocale, type SiteNav, type SiteNavCategory, SpecGroups, type SpecGroupsProps, type SpecRow, StatCounters, type StatCountersProps, type StatItem, type TelegramCatalogUser, type TermItem, TermsAccordion, type TermsAccordionProps, type TextReview, TrimCompare, VehicleBookingModal, type VehicleBookingModalProps, VehicleCard, type VehicleCardProps, type VehicleCardStrings, VehicleCatalog, type VehicleCatalogProps, type VehicleGroup, type VehicleSpecs, buildSpecRows, buildVersions, categoryLabel, defaultVersion, formatBahtCeil, formatCardDate, formatDayPrice, formatMoney, groupVehicles, isCurrentSeason, orderCatalogCards, periodLabel, pickRepresentative, puckConfig, seasonLabel, splitParagraphs, trimLabel, useModelPage, vehicleGroupKey, vehicleModelHref, versionSubtitle, withLinkBase };

@@ -23,14 +23,12 @@ export type { SectionGroupProps } from './SectionGroup';
 export { Breadcrumbs } from './Breadcrumbs';
 export {
   buildVersions,
-  cheapestModel,
   defaultVersion,
   splitParagraphs,
   trimLabel,
-  versionPrice,
   versionSubtitle,
 } from './model';
-export type { ModelVersion, VersionPrice } from './model';
+export type { ModelVersion } from './model';
 export { PAGE_STRINGS } from './strings';
 export type {
   CatalogCategoryPage,

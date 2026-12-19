@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { CardPrices } from '../VehicleCatalog';
-import { formatBahtCeil } from './price';
+import { cardPriceView, formatBahtCeil } from './price';
 
 /**
- * Parts shared by the catalog card (`VehicleCard`) and the cover of the vehicle
- * window (`VehicleBookingModal`, «детали»): the name block and the bottom
- * overlay «status — per-day range» + 7/14/30-day sums. Classes are the card's
+ * Parts shared by the catalog card (`VehicleCard`), the cover of the vehicle
+ * window (`VehicleBookingModal`, «детали») and the model page hero
+ * (`ModelHero`): the name block and the price block `PriceBlock` — «status —
+ * 1-day price» + the terms with their discounts. Classes are the card's
  * (`sb-vcard__*`); every size is `N * --sb-vcard-u`, which the card scales with
  * its width and the window pins to 1px. Prices come from the server
  * (`card_prices`) — no arithmetic here beyond rounding up to whole baht.
@@ -15,27 +16,24 @@ export type CardStatusTone = 'available' | 'free' | 'busy';
 
 /** A subset of `STRINGS` in VehicleCatalog.tsx (ru + en there). */
 export interface CardPriceOverlayStrings {
-  from: string;
-  /** «฿/день» — unit of the from-price fallback (no `card_prices`). */
-  perDayUnit: string;
-  /** «в сутки» — caption of the per-day range. */
+  /** «в сутки» — caption of the 1-day price. */
   perDay: string;
   onRequest: string;
   days: (n: number) => string;
 }
 
-export interface CardPriceOverlayProps {
+export interface PriceBlockProps {
   statusText: string;
   statusTone: CardStatusTone;
   prices: CardPrices | null;
-  /** Fallback «от N ฿/день» when there are no `card_prices`. */
-  minPricePerDay: number | null;
   strings: CardPriceOverlayStrings;
-  /** Status and range fade out (the card's «copied» plate takes their row). */
+  /** Status and price fade out (the card's «copied» plate takes their row). */
   dimmed?: boolean;
   /** Rendered inside the status row (the card's «Ссылка скопирована» plate). */
   statusSlot?: ReactNode;
 }
+
+export type CardPriceOverlayProps = PriceBlockProps;
 
 const STATUS_MOD: Record<CardStatusTone, string> = {
   available: ' sb-vcard__status--available',
@@ -56,47 +54,35 @@ function tilesSizeClass(sums: string[]): string {
   return '';
 }
 
-export function CardPriceOverlay({
+/**
+ * The price block: status + «в сутки 12 000 ฿» + a tile per term with its sum;
+ * a term with a discount carries a «−N%» badge (the last one — filled, the
+ * others — outlined). Without `card_prices` — «по запросу», no tiles. Drawn by
+ * the card / window (inside `.sb-vcard__over`) and by the model page hero.
+ */
+export function PriceBlock({
   statusText,
   statusTone,
   prices,
-  minPricePerDay,
   strings: t,
   dimmed = false,
   statusSlot,
-}: CardPriceOverlayProps) {
-  const minDay = prices ? formatBahtCeil(prices.per_day_min) : '';
-  const maxDay = prices ? formatBahtCeil(prices.per_day_max) : '';
-  const discount = prices ? Math.round(prices.month_discount_pct) : 0;
+}: PriceBlockProps) {
+  const view = prices ? cardPriceView(prices) : null;
 
   return (
-    <div className="sb-vcard__over">
+    <>
       <div className={`sb-vcard__st${dimmed ? ' is-copied' : ''}`}>
         <span className={`sb-vcard__status${STATUS_MOD[statusTone]}`}>
           <span className="sb-vcard__status-dot" aria-hidden />
           {statusText}
         </span>
         <span className="sb-vcard__range">
-          {prices ? (
+          {view ? (
             <>
               <small>{t.perDay}</small>
-              <b>
-                {minDay === maxDay ? (
-                  <span>{minDay}</span>
-                ) : (
-                  <>
-                    <span>{minDay}</span> – {maxDay}
-                  </>
-                )}
-                {'\u00a0฿'}
-              </b>
+              <b>{`${formatBahtCeil(view.dayPrice)}\u00a0฿`}</b>
             </>
-          ) : minPricePerDay !== null ? (
-            <b className="sb-vcard__from">
-              <small>{t.from} </small>
-              <span>{formatBahtCeil(minPricePerDay)}</span>
-              <small> {t.perDayUnit}</small>
-            </b>
           ) : (
             <b className="sb-vcard__from">
               <small>{t.onRequest}</small>
@@ -105,22 +91,29 @@ export function CardPriceOverlay({
         </span>
         {statusSlot}
       </div>
-      {prices && prices.quotes.length > 0 ? (
-        <div className={`sb-vcard__tiles${tilesSizeClass(prices.quotes.map((q) => `${formatBahtCeil(q.total)}\u00a0฿`))}`}>
-          {prices.quotes.map((q) => {
-            const best = q.days === 30;
-            return (
-              <div key={q.days} className={`sb-vcard__tile${best ? ' sb-vcard__tile--best' : ''}`}>
-                {best && discount > 0 ? <span className="sb-vcard__flag">{`−${discount}%`}</span> : null}
-                <span className="sb-vcard__tile-days">{t.days(q.days)}</span>
-                <span className="sb-vcard__tile-sum">
-                  {`${formatBahtCeil(q.total)}\u00a0฿`}
-                </span>
-              </div>
-            );
-          })}
+      {view && view.quotes.length > 0 ? (
+        <div
+          className={`sb-vcard__tiles${tilesSizeClass(view.quotes.map((q) => `${formatBahtCeil(q.total)}\u00a0฿`))}`}
+          style={{ '--sb-vcard-n': view.quotes.length } as CSSProperties}
+        >
+          {view.quotes.map((q) => (
+            <div key={q.days} className={`sb-vcard__tile${q === view.best ? ' sb-vcard__tile--best' : ''}`}>
+              {q.discountPct > 0 ? <span className="sb-vcard__flag">{`−${q.discountPct}%`}</span> : null}
+              <span className="sb-vcard__tile-days">{t.days(q.days)}</span>
+              <span className="sb-vcard__tile-sum">{`${formatBahtCeil(q.total)}\u00a0฿`}</span>
+            </div>
+          ))}
         </div>
       ) : null}
+    </>
+  );
+}
+
+/** Bottom overlay of the card photo / the window cover: `PriceBlock` over the photo. */
+export function CardPriceOverlay(props: CardPriceOverlayProps) {
+  return (
+    <div className="sb-vcard__over">
+      <PriceBlock {...props} />
     </div>
   );
 }

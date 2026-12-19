@@ -63,10 +63,11 @@ export type {
 export { VehicleCard, formatCardDate } from './blocks/catalog/VehicleCard';
 export type { VehicleCardProps, VehicleCardStrings } from './blocks/catalog/VehicleCard';
 
-export { CardPriceOverlay, CardTitle } from './blocks/catalog/CardPriceOverlay';
+export { CardPriceOverlay, CardTitle, PriceBlock } from './blocks/catalog/CardPriceOverlay';
 export type {
   CardPriceOverlayProps,
   CardPriceOverlayStrings,
+  PriceBlockProps,
   CardStatusTone,
 } from './blocks/catalog/CardPriceOverlay';
 

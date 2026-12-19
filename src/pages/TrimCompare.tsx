@@ -1,5 +1,5 @@
 import { formatCardDate } from '../blocks/catalog/VehicleCard';
-import { formatBahtCeil } from '../blocks/catalog/price';
+import { cardPriceView, formatBahtCeil } from '../blocks/catalog/price';
 import { PageIcon } from './icons';
 import { trimLabel, type ModelVersion } from './model';
 import { MODEL_HERO_ID } from './ModelHero';
@@ -12,7 +12,7 @@ function seatsValue(v: ModelVersion): string | null {
 }
 
 /**
- * «Комплектации»: a card per trim — photo, seats, per-day range, 30 days,
+ * «Комплектации»: a card per trim — photo, seats, 1-day price, the longest term,
  * when it is free — and «Выбрать», which switches the hero to that trim and
  * scrolls back to it. Renders nothing when the model has one trim.
  */
@@ -39,10 +39,9 @@ export function TrimCompare({ eyebrow }: { eyebrow?: string }) {
           {versions.map((v) => {
             const name = trimLabel(v.trim, t.baseTrim);
             const cp = v.unit.card_prices;
-            const range = cp
-              ? `${formatBahtCeil(cp.per_day_min)}${cp.per_day_min === cp.per_day_max ? '' : ` – ${formatBahtCeil(cp.per_day_max)}`} ฿`
-              : null;
-            const month = cp?.quotes.find((q) => q.days === 30);
+            const view = cp ? cardPriceView(cp) : null;
+            const dayPrice = view ? `${formatBahtCeil(view.dayPrice)}\u00a0฿` : null;
+            const term = view?.best ?? null;
             const free =
               v.availableCount > 0
                 ? t.freeNow
@@ -68,22 +67,25 @@ export function TrimCompare({ eyebrow }: { eyebrow?: string }) {
                         <b>{seats}</b>
                       </li>
                     ) : null}
-                    {range ? (
+                    {dayPrice ? (
                       <li>
                         <span>
                           <PageIcon name="calendar" />
                           {t.perDayRow}
                         </span>
-                        <b>{range}</b>
+                        <b>{dayPrice}</b>
                       </li>
                     ) : null}
-                    {month ? (
+                    {term ? (
                       <li>
                         <span>
                           <PageIcon name="timer" />
-                          {t.monthRow}
+                          {t.days(term.days)}
                         </span>
-                        <b>{`${formatBahtCeil(month.total)} ฿`}</b>
+                        <b>
+                          {`${formatBahtCeil(term.total)}\u00a0฿`}
+                          {term.discountPct > 0 ? <em className="sb-mp-cmp__off">{`−${term.discountPct}%`}</em> : null}
+                        </b>
                       </li>
                     ) : null}
                     <li>

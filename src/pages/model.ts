@@ -1,9 +1,7 @@
-// Pure helpers of the model / category pages: trims of a model, the «from»
-// price block. No ordering, picking or price arithmetic — the backend sends the
-// units in their order (`default_unit_id` first), each with its
-// `price_from_min_days`; every sum comes from the server (`card_prices`).
-import { formatBahtCeil } from '../blocks/catalog/price';
-import type { CatalogModelPage, CatalogModelUnit } from './types';
+// Pure helpers of the model / category pages: trims of a model. No ordering,
+// picking or price arithmetic — the backend sends the units in their order
+// (`default_unit_id` first); every sum comes from the server (`card_prices`).
+import type { CatalogModelUnit } from './types';
 
 /** One trim of a model: its units, the unit that stands for it. */
 export interface ModelVersion {
@@ -83,46 +81,10 @@ export function versionSubtitle(
   return version.unit.year ? String(version.unit.year) : '';
 }
 
-/** Price block of a trim: «от N ฿ / сутки», its rental condition and the
- *  1-day price — all from the server (`card_prices`), rounded up to baht. */
-export interface VersionPrice {
-  /** Lowest per-day price, formatted («4 334»); null — on request. */
-  from: string | null;
-  /** 1-day (highest) per-day price; null when it equals `from` or is unknown. */
-  maxDay: string | null;
-  /** Shortest rental that gets `from` (the unit's `price_from_min_days`). */
-  minDays: number | null;
-}
-
-export function versionPrice(unit: CatalogModelUnit): VersionPrice {
-  const cp = unit.card_prices;
-  if (cp) {
-    const from = formatBahtCeil(cp.per_day_min);
-    const max = formatBahtCeil(cp.per_day_max);
-    return { from, maxDay: max !== from ? max : null, minDays: unit.price_from_min_days ?? null };
-  }
-  if (unit.min_price_per_day !== null && unit.min_price_per_day !== undefined) {
-    return { from: formatBahtCeil(unit.min_price_per_day), maxDay: null, minDays: null };
-  }
-  return { from: null, maxDay: null, minDays: null };
-}
-
 /** Editor text → paragraphs (split on blank lines, empty ones dropped). */
 export function splitParagraphs(text: string): string[] {
   return text
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
-}
-
-/** Cheapest «from» price of the models and the rental it needs (server values). */
-export function cheapestModel(
-  models: readonly CatalogModelPage[],
-): { price: string; minDays: number | null } | null {
-  let best: CatalogModelPage | null = null;
-  for (const m of models) {
-    if (!m.price_from_per_day) continue;
-    if (!best || parseFloat(m.price_from_per_day) < parseFloat(best.price_from_per_day!)) best = m;
-  }
-  return best ? { price: formatBahtCeil(best.price_from_per_day!), minDays: best.price_from_min_days } : null;
 }

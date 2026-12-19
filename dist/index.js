@@ -990,6 +990,30 @@ function formatBahtCeil(value) {
   if (!Number.isFinite(n)) return "";
   return Math.ceil(n - 1e-9).toLocaleString("en-US").replace(/,/g, "\xA0");
 }
+function cardPriceView(prices) {
+  const sorted = [...prices.quotes].sort((a, b) => a.days - b.days);
+  const last = sorted.length - 1;
+  const quotes = sorted.map((q, i) => ({
+    days: q.days,
+    total: q.total,
+    discountPct: Math.max(
+      0,
+      Math.round(q.discount_pct ?? (i === last ? prices.month_discount_pct ?? 0 : 0))
+    )
+  }));
+  return {
+    dayPrice: prices.day_price ?? prices.per_day_max,
+    quotes,
+    best: quotes.length > 0 ? quotes[quotes.length - 1] : null
+  };
+}
+function discountPct(dayPrice, price) {
+  if (dayPrice == null || dayPrice === "" || price == null || price === "") return 0;
+  const d = typeof dayPrice === "number" ? dayPrice : parseFloat(dayPrice);
+  const p = typeof price === "number" ? price : parseFloat(price);
+  if (!Number.isFinite(d) || !Number.isFinite(p) || d <= 0) return 0;
+  return Math.max(0, Math.round((1 - p / d) * 100));
+}
 var DEFAULT_CENTER = { lat: 7.8804, lng: 98.3923 };
 var DEFAULT_ZOOM = 11;
 var SELECTED_ZOOM = 16;
@@ -1752,56 +1776,43 @@ function tilesSizeClass(sums) {
   if (longest >= 8) return " sb-vcard__tiles--l";
   return "";
 }
-function CardPriceOverlay({
+function PriceBlock({
   statusText,
   statusTone,
   prices,
-  minPricePerDay,
   strings: t,
   dimmed = false,
   statusSlot
 }) {
-  const minDay = prices ? formatBahtCeil(prices.per_day_min) : "";
-  const maxDay = prices ? formatBahtCeil(prices.per_day_max) : "";
-  const discount = prices ? Math.round(prices.month_discount_pct) : 0;
-  return /* @__PURE__ */ jsxs("div", { className: "sb-vcard__over", children: [
+  const view = prices ? cardPriceView(prices) : null;
+  return /* @__PURE__ */ jsxs(Fragment, { children: [
     /* @__PURE__ */ jsxs("div", { className: `sb-vcard__st${dimmed ? " is-copied" : ""}`, children: [
       /* @__PURE__ */ jsxs("span", { className: `sb-vcard__status${STATUS_MOD[statusTone]}`, children: [
         /* @__PURE__ */ jsx("span", { className: "sb-vcard__status-dot", "aria-hidden": true }),
         statusText
       ] }),
-      /* @__PURE__ */ jsx("span", { className: "sb-vcard__range", children: prices ? /* @__PURE__ */ jsxs(Fragment, { children: [
+      /* @__PURE__ */ jsx("span", { className: "sb-vcard__range", children: view ? /* @__PURE__ */ jsxs(Fragment, { children: [
         /* @__PURE__ */ jsx("small", { children: t.perDay }),
-        /* @__PURE__ */ jsxs("b", { children: [
-          minDay === maxDay ? /* @__PURE__ */ jsx("span", { children: minDay }) : /* @__PURE__ */ jsxs(Fragment, { children: [
-            /* @__PURE__ */ jsx("span", { children: minDay }),
-            " \u2013 ",
-            maxDay
-          ] }),
-          "\xA0\u0E3F"
-        ] })
-      ] }) : minPricePerDay !== null ? /* @__PURE__ */ jsxs("b", { className: "sb-vcard__from", children: [
-        /* @__PURE__ */ jsxs("small", { children: [
-          t.from,
-          " "
-        ] }),
-        /* @__PURE__ */ jsx("span", { children: formatBahtCeil(minPricePerDay) }),
-        /* @__PURE__ */ jsxs("small", { children: [
-          " ",
-          t.perDayUnit
-        ] })
+        /* @__PURE__ */ jsx("b", { children: `${formatBahtCeil(view.dayPrice)}\xA0\u0E3F` })
       ] }) : /* @__PURE__ */ jsx("b", { className: "sb-vcard__from", children: /* @__PURE__ */ jsx("small", { children: t.onRequest }) }) }),
       statusSlot
     ] }),
-    prices && prices.quotes.length > 0 ? /* @__PURE__ */ jsx("div", { className: `sb-vcard__tiles${tilesSizeClass(prices.quotes.map((q) => `${formatBahtCeil(q.total)}\xA0\u0E3F`))}`, children: prices.quotes.map((q) => {
-      const best = q.days === 30;
-      return /* @__PURE__ */ jsxs("div", { className: `sb-vcard__tile${best ? " sb-vcard__tile--best" : ""}`, children: [
-        best && discount > 0 ? /* @__PURE__ */ jsx("span", { className: "sb-vcard__flag", children: `\u2212${discount}%` }) : null,
-        /* @__PURE__ */ jsx("span", { className: "sb-vcard__tile-days", children: t.days(q.days) }),
-        /* @__PURE__ */ jsx("span", { className: "sb-vcard__tile-sum", children: `${formatBahtCeil(q.total)}\xA0\u0E3F` })
-      ] }, q.days);
-    }) }) : null
+    view && view.quotes.length > 0 ? /* @__PURE__ */ jsx(
+      "div",
+      {
+        className: `sb-vcard__tiles${tilesSizeClass(view.quotes.map((q) => `${formatBahtCeil(q.total)}\xA0\u0E3F`))}`,
+        style: { "--sb-vcard-n": view.quotes.length },
+        children: view.quotes.map((q) => /* @__PURE__ */ jsxs("div", { className: `sb-vcard__tile${q === view.best ? " sb-vcard__tile--best" : ""}`, children: [
+          q.discountPct > 0 ? /* @__PURE__ */ jsx("span", { className: "sb-vcard__flag", children: `\u2212${q.discountPct}%` }) : null,
+          /* @__PURE__ */ jsx("span", { className: "sb-vcard__tile-days", children: t.days(q.days) }),
+          /* @__PURE__ */ jsx("span", { className: "sb-vcard__tile-sum", children: `${formatBahtCeil(q.total)}\xA0\u0E3F` })
+        ] }, q.days))
+      }
+    ) : null
   ] });
+}
+function CardPriceOverlay(props) {
+  return /* @__PURE__ */ jsx("div", { className: "sb-vcard__over", children: /* @__PURE__ */ jsx(PriceBlock, { ...props }) });
 }
 function CardTitle({
   name,
@@ -1850,6 +1861,8 @@ var S = {
     title: "\u0426\u0435\u043D\u044B \u043F\u043E \u0441\u0435\u0437\u043E\u043D\u0430\u043C",
     unit: "\u0437\u0430 \u0441\u0443\u0442\u043A\u0438, \u0E3F",
     season: "\u0421\u0435\u0437\u043E\u043D",
+    listLegend: "\u0415\u0441\u043B\u0438 \u0430\u0440\u0435\u043D\u0434\u0430 \u0437\u0430\u0445\u0432\u0430\u0442\u044B\u0432\u0430\u0435\u0442 \u0434\u0432\u0430 \u0441\u0435\u0437\u043E\u043D\u0430, \u0434\u043D\u0438 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u0441\u0435\u0437\u043E\u043D\u0430 \u0441\u0447\u0438\u0442\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0435\u0433\u043E \u0446\u0435\u043D\u0435.",
+    unitNote: "\u0426\u0435\u043D\u0430 \u0437\u0430 \u0441\u0443\u0442\u043A\u0438",
     legend: ["\u0421\u0442\u043E\u043B\u0431\u0435\u0446 \u2014 \u0441\u0440\u043E\u043A ", "\u0432\u0441\u0435\u0439", " \u0430\u0440\u0435\u043D\u0434\u044B \u0432 \u0434\u043D\u044F\u0445, \u0441\u0442\u0440\u043E\u043A\u0430 \u2014 \u0441\u0435\u0437\u043E\u043D. \u0415\u0441\u043B\u0438 \u0430\u0440\u0435\u043D\u0434\u0430 \u0437\u0430\u0445\u0432\u0430\u0442\u044B\u0432\u0430\u0435\u0442 \u0434\u0432\u0430 \u0441\u0435\u0437\u043E\u043D\u0430, \u0434\u043D\u0438 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u0441\u0435\u0437\u043E\u043D\u0430 \u0441\u0447\u0438\u0442\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0435\u0433\u043E \u0446\u0435\u043D\u0435."],
     months: ["\u042F\u043D\u0432\u0430\u0440\u044C", "\u0424\u0435\u0432\u0440\u0430\u043B\u044C", "\u041C\u0430\u0440\u0442", "\u0410\u043F\u0440\u0435\u043B\u044C", "\u041C\u0430\u0439", "\u0418\u044E\u043D\u044C", "\u0418\u044E\u043B\u044C", "\u0410\u0432\u0433\u0443\u0441\u0442", "\u0421\u0435\u043D\u0442\u044F\u0431\u0440\u044C", "\u041E\u043A\u0442\u044F\u0431\u0440\u044C", "\u041D\u043E\u044F\u0431\u0440\u044C", "\u0414\u0435\u043A\u0430\u0431\u0440\u044C"],
     monthsShort: ["\u044F\u043D\u0432", "\u0444\u0435\u0432", "\u043C\u0430\u0440", "\u0430\u043F\u0440", "\u043C\u0430\u0439", "\u0438\u044E\u043D", "\u0438\u044E\u043B", "\u0430\u0432\u0433", "\u0441\u0435\u043D", "\u043E\u043A\u0442", "\u043D\u043E\u044F", "\u0434\u0435\u043A"]
@@ -1858,6 +1871,8 @@ var S = {
     title: "Prices by season",
     unit: "per day, \u0E3F",
     season: "Season",
+    listLegend: "If a rental spans two seasons, the days of each season are charged at its price.",
+    unitNote: "Price per day",
     legend: ["Column \u2014 length of the ", "whole", " rental in days, row \u2014 season. If a rental spans two seasons, the days of each season are charged at its price."],
     months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -1868,6 +1883,13 @@ function periodLabel(p, locale) {
   if (p.min_days === p.max_days) return pluralDays(p.min_days, locale);
   return `${p.min_days}\u2013${p.max_days}`;
 }
+function periodRowLabel(p, locale) {
+  if (p.max_days === null) return locale === "ru" ? `\u043E\u0442 ${p.min_days} \u0434\u043D\u0435\u0439` : `${p.min_days}+ days`;
+  if (p.min_days === p.max_days) return pluralDays(p.min_days, locale);
+  const word = pluralDays(p.max_days, locale).split(" ")[1];
+  return `${p.min_days}\u2013${p.max_days} ${word}`;
+}
+var seasonKey = (s) => `${s.start_date}-${s.end_date}`;
 function parseISO(iso) {
   const [y, m, d] = iso.split("-").map(Number);
   return y && m && d ? { y, m, d } : null;
@@ -1898,8 +1920,16 @@ function isCurrentSeason(season, day) {
 function PriceGrid({ periods, seasons, referenceDate, locale, showLabel = true }) {
   const t = S[locale];
   const titleId = useId();
+  const [picked, setPicked] = useState(null);
   if (periods.length === 0 || seasons.length === 0) return null;
   const last = periods.length - 1;
+  const current = seasons.find((s) => isCurrentSeason(s, referenceDate)) ?? seasons[0];
+  const active = seasons.find((s) => seasonKey(s) === picked) ?? current;
+  const labels = seasons.map((s) => seasonLabel(s.start_date, s.end_date, locale));
+  const activeLabel = labels[seasons.indexOf(active)];
+  const dayIdx = periods.findIndex((p) => p.min_days === 1);
+  const dayPrice = dayIdx >= 0 ? active.prices[dayIdx] : null;
+  const listRows = periods.map((p, i) => ({ p, i, raw: active.prices[i] })).filter(({ raw }) => raw !== null && raw !== void 0 && raw !== "" && formatBahtCeil(raw) !== "");
   return /* @__PURE__ */ jsxs("div", { className: "sb-pgrid", children: [
     showLabel ? /* @__PURE__ */ jsxs("p", { className: "sb-vd__lab", id: titleId, children: [
       t.title,
@@ -1948,6 +1978,42 @@ function PriceGrid({ periods, seasons, referenceDate, locale, showLabel = true }
       t.legend[0],
       /* @__PURE__ */ jsx("b", { children: t.legend[1] }),
       t.legend[2]
+    ] }),
+    /* @__PURE__ */ jsxs("div", { className: "sb-pgrid__list", children: [
+      seasons.length > 1 ? /* @__PURE__ */ jsx("div", { className: "sb-pgrid__seasons", role: "group", "aria-label": t.season, children: seasons.map((s, i) => {
+        const dup = labels.some((l, j) => j !== i && l.name === labels[i].name);
+        return /* @__PURE__ */ jsx(
+          "button",
+          {
+            type: "button",
+            "aria-pressed": s === active,
+            onClick: () => setPicked(seasonKey(s)),
+            children: dup && labels[i].years ? `${labels[i].name} ${labels[i].years}` : labels[i].name
+          },
+          seasonKey(s)
+        );
+      }) }) : /* @__PURE__ */ jsxs("p", { className: "sb-pgrid__season", children: [
+        activeLabel.name,
+        activeLabel.years ? /* @__PURE__ */ jsx("small", { children: activeLabel.years }) : null
+      ] }),
+      showLabel ? null : /* @__PURE__ */ jsx("p", { className: "sb-pgrid__unit", children: t.unitNote }),
+      /* @__PURE__ */ jsx("ul", { className: "sb-pgrid__rows", "aria-label": `${activeLabel.name} ${activeLabel.years} \xB7 ${t.unitNote}`, children: listRows.map(({ p, i, raw }) => {
+        const pct = discountPct(dayPrice, raw);
+        return /* @__PURE__ */ jsxs("li", { className: i === last ? "is-best" : void 0, children: [
+          /* @__PURE__ */ jsx("span", { children: periodRowLabel(p, locale) }),
+          pct > 0 ? /* @__PURE__ */ jsxs("em", { children: [
+            "\u2212",
+            pct,
+            "%"
+          ] }) : null,
+          /* @__PURE__ */ jsxs("b", { children: [
+            formatBahtCeil(raw),
+            "\xA0",
+            "\u0E3F"
+          ] })
+        ] }, i);
+      }) }),
+      /* @__PURE__ */ jsx("p", { className: "sb-pgrid__legend", children: t.listLegend })
     ] })
   ] });
 }
@@ -2806,7 +2872,6 @@ function VehicleBookingModal({
   const fallbackImg = safeImageUrl(vehicle.photo_url ?? "") || "";
   const gallery = galleryUrls.length ? galleryUrls : fallbackImg ? [fallbackImg] : [];
   const mainImg = gallery[gi] || fallbackImg || "";
-  const price = d?.min_price_per_day ?? vehicle.min_price_per_day;
   const priceGrid = (() => {
     if (!d) return null;
     if ((d.pricing_periods ?? []).length > 0 && (d.pricing_seasons ?? []).length > 0) {
@@ -3100,7 +3165,6 @@ function VehicleBookingModal({
                     statusText: coverStatus.text,
                     statusTone: coverStatus.tone,
                     prices: d.card_prices ?? vehicle.card_prices ?? null,
-                    minPricePerDay: price ?? null,
                     strings: STRINGS3[locale]
                   }
                 ) : null
@@ -3556,7 +3620,6 @@ function VehicleCard({
           statusText,
           statusTone,
           prices: v.card_prices ?? null,
-          minPricePerDay: v.min_price_per_day,
           strings: t,
           dimmed: shown,
           statusSlot: /* @__PURE__ */ jsx("div", { className: "sb-vcard__toast-slot", role: "status", "aria-live": "polite", children: /* @__PURE__ */ jsx("span", { className: `sb-vcard__toast${shown ? " is-shown" : ""}`, "aria-hidden": toast.phase === "hidden", children: toast.phase !== "hidden" ? /* @__PURE__ */ jsxs(Fragment, { children: [
@@ -4057,8 +4120,6 @@ function pluralUnits(n, kind, lang) {
 var STRINGS3 = {
   ru: {
     all: "\u0412\u0441\u0435",
-    from: "\u043E\u0442",
-    perDayUnit: "\u0E3F/\u0434\u0435\u043D\u044C",
     perDay: "\u0432 \u0441\u0443\u0442\u043A\u0438",
     days: (n) => pluralDays(n, "ru"),
     book: "\u0417\u0430\u0431\u0440\u043E\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C",
@@ -4099,8 +4160,6 @@ var STRINGS3 = {
   },
   en: {
     all: "All",
-    from: "from",
-    perDayUnit: "\u0E3F/day",
     perDay: "per day",
     days: (n) => pluralDays(n, "en"),
     book: "Book",
@@ -4155,7 +4214,8 @@ function vehicleGroupKey(v) {
   return `${v.brand}:${v.model}:${v.year ?? ""}:${v.color ?? ""}`;
 }
 function pickRepresentative(group) {
-  const priced = group.filter((v) => v.min_price_per_day !== null);
+  const shown = group.filter((v) => v.card_prices);
+  const priced = shown.length > 0 ? shown : group.filter((v) => v.min_price_per_day !== null);
   const pool = priced.length > 0 ? priced : group;
   const available = pool.filter((v) => v.is_available);
   if (available.length === 0) {
@@ -4191,8 +4251,16 @@ function groupVehicles(vehicles, keyFn = vehicleGroupKey) {
     };
   });
 }
+function dayPriceOf(vehicle) {
+  if (vehicle.card_prices) {
+    const n = parseFloat(cardPriceView(vehicle.card_prices).dayPrice);
+    if (Number.isFinite(n)) return n;
+  }
+  if (vehicle.card_prices === null) return Infinity;
+  return vehicle.min_price_per_day ?? Infinity;
+}
 function orderCatalogCards(cards) {
-  const price = (c) => c.vehicle.min_price_per_day ?? Infinity;
+  const price = (c) => dayPriceOf(c.vehicle);
   return cards.map((c, i) => ({ c, i })).sort((a, b) => {
     const free = Number(b.c.availableCount > 0) - Number(a.c.availableCount > 0);
     if (free !== 0) return free;
@@ -4365,10 +4433,10 @@ function VehicleCatalog({
     const availableOnly = filters.availableOnly && filters.availableFrom && filters.availableTo;
     const filtered = availableOnly ? groups.filter((group) => group.availableCount > 0) : groups;
     const regularOrder = filters.sort === "default" ? filtered : [...filtered].sort((a, b) => {
-      const pa = a.vehicle.min_price_per_day ?? Infinity;
-      const pb = b.vehicle.min_price_per_day ?? Infinity;
-      const dir = filters.sort === "price_asc" ? 1 : -1;
-      return (pa - pb) * dir;
+      const pa = dayPriceOf(a.vehicle);
+      const pb = dayPriceOf(b.vehicle);
+      if (!Number.isFinite(pa) || !Number.isFinite(pb)) return Number(!Number.isFinite(pa)) - Number(!Number.isFinite(pb));
+      return filters.sort === "price_asc" ? pa - pb : pb - pa;
     });
     if (availableOnly) return regularOrder;
     return [...regularOrder].sort((a, b) => Number(b.availableCount > 0) - Number(a.availableCount > 0));
@@ -4376,7 +4444,11 @@ function VehicleCatalog({
   const selectedUnitIds = useMemo(() => {
     if (!selected) return void 0;
     const key = vehicleGroupKey(selected);
-    const rest = vehicles.filter((v) => vehicleGroupKey(v) === key && v.id !== selected.id).map((v, i) => ({ v, i })).sort((a, b) => (a.v.min_price_per_day ?? Infinity) - (b.v.min_price_per_day ?? Infinity) || a.i - b.i).map(({ v }) => v.id);
+    const rest = vehicles.filter((v) => vehicleGroupKey(v) === key && v.id !== selected.id).map((v, i) => ({ v, i })).sort((a, b) => {
+      const pa = dayPriceOf(a.v);
+      const pb = dayPriceOf(b.v);
+      return pa === pb ? a.i - b.i : pa < pb ? -1 : 1;
+    }).map(({ v }) => v.id);
     return [selected.id, ...rest];
   }, [selected, vehicles]);
   const siteCat = siteNav && !showFilters && activeCat ? (siteNav.categories ?? []).find((c) => c.id === activeCat && c.section === section) : void 0;
@@ -5237,28 +5309,8 @@ function versionSubtitle(version, versions, seatsCount) {
   if (seats.size > 1 && own !== null) return seatsCount(own);
   return version.unit.year ? String(version.unit.year) : "";
 }
-function versionPrice(unit) {
-  const cp = unit.card_prices;
-  if (cp) {
-    const from = formatBahtCeil(cp.per_day_min);
-    const max = formatBahtCeil(cp.per_day_max);
-    return { from, maxDay: max !== from ? max : null, minDays: unit.price_from_min_days ?? null };
-  }
-  if (unit.min_price_per_day !== null && unit.min_price_per_day !== void 0) {
-    return { from: formatBahtCeil(unit.min_price_per_day), maxDay: null, minDays: null };
-  }
-  return { from: null, maxDay: null, minDays: null };
-}
 function splitParagraphs(text) {
   return text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-}
-function cheapestModel(models) {
-  let best = null;
-  for (const m of models) {
-    if (!m.price_from_per_day) continue;
-    if (!best || parseFloat(m.price_from_per_day) < parseFloat(best.price_from_per_day)) best = m;
-  }
-  return best ? { price: formatBahtCeil(best.price_from_per_day), minDays: best.price_from_min_days } : null;
 }
 var ModelPageContext = createContext(null);
 function useModelPage() {
@@ -5296,11 +5348,6 @@ function ModelPageProvider({ model, locale, booking, today, children }) {
 }
 
 // src/pages/strings.ts
-function fromDaysRu(n) {
-  const a = Math.abs(n) % 10;
-  const b = Math.abs(n) % 100;
-  return `${n} ${a === 1 && b !== 11 ? "\u0434\u043D\u044F" : "\u0434\u043D\u0435\u0439"}`;
-}
 function pluralRu(n, one, few, many) {
   const a = Math.abs(n) % 10;
   const b = Math.abs(n) % 100;
@@ -5313,13 +5360,6 @@ var PAGE_STRINGS = {
     baseTrim: "\u0411\u0430\u0437\u043E\u0432\u0430\u044F",
     trims: "\u041A\u043E\u043C\u043F\u043B\u0435\u043A\u0442\u0430\u0446\u0438\u0438",
     seatsCount: (n) => pluralRu(n, "\u043C\u0435\u0441\u0442\u043E", "\u043C\u0435\u0441\u0442\u0430", "\u043C\u0435\u0441\u0442"),
-    from: "\u043E\u0442",
-    perDay: "/ \u0441\u0443\u0442\u043A\u0438",
-    priceNote: (minDays, maxDay) => [
-      minDays && minDays > 1 ? `\u043F\u0440\u0438 \u0430\u0440\u0435\u043D\u0434\u0435 \u043E\u0442 ${fromDaysRu(minDays)}` : null,
-      maxDay ? `\u0437\u0430 1 \u0434\u0435\u043D\u044C \u2014 ${maxDay}\xA0\u0E3F` : null
-    ].filter(Boolean).join(" \xB7 "),
-    onRequest: "\u0426\u0435\u043D\u0430 \u043F\u043E \u0437\u0430\u043F\u0440\u043E\u0441\u0443",
     days: (n) => pluralDays(n, "ru"),
     deposit: "\u0414\u0435\u043F\u043E\u0437\u0438\u0442",
     or: "\u0438\u043B\u0438",
@@ -5347,7 +5387,6 @@ var PAGE_STRINGS = {
     groupBody: "\u041A\u0443\u0437\u043E\u0432 \u0438 \u0441\u0430\u043B\u043E\u043D",
     seatsRow: "\u041C\u0435\u0441\u0442",
     perDayRow: "\u0412 \u0441\u0443\u0442\u043A\u0438",
-    monthRow: "30 \u0434\u043D\u0435\u0439",
     freeRow: "\u0421\u0432\u043E\u0431\u043E\u0434\u043D\u0430",
     freeNow: "\u0441\u0435\u0439\u0447\u0430\u0441",
     freeFrom: (date) => `\u0441 ${date}`,
@@ -5355,13 +5394,11 @@ var PAGE_STRINGS = {
     choose: "\u0412\u044B\u0431\u0440\u0430\u0442\u044C",
     chosen: "\u0412\u044B\u0431\u0440\u0430\u043D\u0430",
     modelsCount: (n) => pluralRu(n, "\u043C\u043E\u0434\u0435\u043B\u044C", "\u043C\u043E\u0434\u0435\u043B\u0438", "\u043C\u043E\u0434\u0435\u043B\u0435\u0439"),
-    statsPrice: (minDays) => `/ \u0441\u0443\u0442\u043A\u0438${minDays && minDays > 1 ? ` \u043F\u0440\u0438 \u0430\u0440\u0435\u043D\u0434\u0435 \u043E\u0442 ${fromDaysRu(minDays)}` : ""}`,
     statsFree: (n) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "\u0441\u0432\u043E\u0431\u043E\u0434\u043D\u0430" : "\u0441\u0432\u043E\u0431\u043E\u0434\u043D\u044B"} \u0441\u0435\u0433\u043E\u0434\u043D\u044F`,
     categories: "\u041A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438",
     seasonPrices: "\u0426\u0435\u043D\u044B \u043F\u043E \u0441\u0435\u0437\u043E\u043D\u0430\u043C",
     helpTitle: "\u041F\u043E\u043C\u043E\u0436\u0435\u043C \u0432\u044B\u0431\u0440\u0430\u0442\u044C",
     helpText: "\u0420\u0430\u0441\u0441\u043A\u0430\u0436\u0438\u0442\u0435, \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0432\u0430\u0441 \u0438 \u043A\u0443\u0434\u0430 \u043F\u043B\u0430\u043D\u0438\u0440\u0443\u0435\u0442\u0435 \u0435\u0437\u0434\u0438\u0442\u044C, \u2014 \u043F\u043E\u0434\u0431\u0435\u0440\u0451\u043C \u043C\u0430\u0448\u0438\u043D\u0443 \u0438 \u043F\u0440\u0438\u0448\u043B\u0451\u043C \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u044B\u0435 \u0434\u0430\u0442\u044B.",
-    groupStats: (n, price) => [pluralRu(n, "\u043C\u043E\u0434\u0435\u043B\u044C", "\u043C\u043E\u0434\u0435\u043B\u0438", "\u043C\u043E\u0434\u0435\u043B\u0435\u0439"), price ? `\u043E\u0442 ${price}\xA0\u0E3F` : null].filter(Boolean).join(" \xB7 "),
     allOf: (_label, n) => `\u0421\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u0432\u0441\u0435 \xB7 ${n}`,
     moreModels: "\u0415\u0449\u0451 \u043C\u043E\u0434\u0435\u043B\u0438"
   },
@@ -5370,13 +5407,6 @@ var PAGE_STRINGS = {
     baseTrim: "Standard",
     trims: "Trims",
     seatsCount: (n) => `${n} ${n === 1 ? "seat" : "seats"}`,
-    from: "from",
-    perDay: "/ day",
-    priceNote: (minDays, maxDay) => [
-      minDays && minDays > 1 ? `for rentals of ${minDays}+ days` : null,
-      maxDay ? `1 day \u2014 ${maxDay}\xA0\u0E3F` : null
-    ].filter(Boolean).join(" \xB7 "),
-    onRequest: "Price on request",
     days: (n) => pluralDays(n, "en"),
     deposit: "Deposit",
     or: "or",
@@ -5404,7 +5434,6 @@ var PAGE_STRINGS = {
     groupBody: "Body and interior",
     seatsRow: "Seats",
     perDayRow: "Per day",
-    monthRow: "30 days",
     freeRow: "Available",
     freeNow: "now",
     freeFrom: (date) => `from ${date}`,
@@ -5412,13 +5441,11 @@ var PAGE_STRINGS = {
     choose: "Choose",
     chosen: "Chosen",
     modelsCount: (n) => `${n} ${n === 1 ? "model" : "models"}`,
-    statsPrice: (minDays) => `/ day${minDays && minDays > 1 ? ` for rentals of ${minDays}+ days` : ""}`,
     statsFree: (n) => `${n} available today`,
     categories: "Categories",
     seasonPrices: "Prices by season",
     helpTitle: "Need help choosing?",
     helpText: "Tell us how many of you there are and where you plan to go \u2014 we will suggest a car and send free dates.",
-    groupStats: (n, price) => [`${n} ${n === 1 ? "model" : "models"}`, price ? `from ${price}\xA0\u0E3F` : null].filter(Boolean).join(" \xB7 "),
     allOf: (_label, n) => `See all \xB7 ${n}`,
     moreModels: "More models"
   }
@@ -5645,13 +5672,9 @@ function ModelHero({ crumbs = [], telegramUrl: tgRaw, whatsappUrl: waRaw }) {
     rows.find((r) => r.key === "fuel")?.value ?? null,
     rows.find((r) => r.key === "body")?.value ?? null
   ].filter((x) => Boolean(x));
-  const price = versionPrice(unit);
-  const note = price.from ? t.priceNote(price.minDays, price.maxDay) : "";
   const available = selected.availableCount > 0;
   const statusText = available ? t.statusFree : unit.free_from ? t.statusFreesOn(formatLongDate(unit.free_from, locale)) : c.busy;
-  const statusMod = available ? "" : unit.free_from ? " sb-mp-status--soon" : " sb-mp-status--busy";
-  const quotes = unit.card_prices?.quotes ?? [];
-  const discount = Math.round(unit.card_prices?.month_discount_pct ?? 0);
+  const statusTone = available ? "available" : unit.free_from ? "free" : "busy";
   return /* @__PURE__ */ jsx("section", { className: "sb-section sb-mp-hero", id: MODEL_HERO_ID, children: /* @__PURE__ */ jsxs("div", { className: "sb-container", children: [
     /* @__PURE__ */ jsx(Breadcrumbs, { crumbs, locale }),
     /* @__PURE__ */ jsxs("div", { className: "sb-mp-hero__grid", children: [
@@ -5665,26 +5688,15 @@ function ModelHero({ crumbs = [], telegramUrl: tgRaw, whatsappUrl: waRaw }) {
         ] }),
         /* @__PURE__ */ jsx(TrimSwitcher, {}),
         /* @__PURE__ */ jsxs("div", { className: "sb-mp-book__body", children: [
-          /* @__PURE__ */ jsxs("div", { className: "sb-mp-price-row", children: [
-            price.from ? /* @__PURE__ */ jsxs("p", { className: "sb-mp-price", children: [
-              /* @__PURE__ */ jsx("span", { className: "sb-mp-price__from", children: t.from }),
-              /* @__PURE__ */ jsx("b", { children: `${price.from}\xA0\u0E3F` }),
-              /* @__PURE__ */ jsx("span", { className: "sb-mp-price__unit", children: t.perDay })
-            ] }) : /* @__PURE__ */ jsx("p", { className: "sb-mp-price", children: /* @__PURE__ */ jsx("span", { className: "sb-mp-price__from", children: t.onRequest }) }),
-            /* @__PURE__ */ jsxs("span", { className: `sb-mp-status${statusMod}`, children: [
-              /* @__PURE__ */ jsx("i", { "aria-hidden": "true" }),
-              statusText
-            ] })
-          ] }),
-          note ? /* @__PURE__ */ jsx("p", { className: "sb-mp-price__note", children: note }) : null,
-          quotes.length > 0 ? /* @__PURE__ */ jsx("div", { className: "sb-mp-tilerow", children: quotes.map((q) => {
-            const best = q.days === 30;
-            return /* @__PURE__ */ jsxs("div", { className: `sb-mp-tile${best ? " sb-mp-tile--best" : ""}`, children: [
-              best && discount > 0 ? /* @__PURE__ */ jsx("em", { children: `\u2212${discount}%` }) : null,
-              /* @__PURE__ */ jsx("span", { children: t.days(q.days) }),
-              /* @__PURE__ */ jsx("b", { children: `${formatBahtCeil(q.total)}\xA0\u0E3F` })
-            ] }, q.days);
-          }) }) : null,
+          /* @__PURE__ */ jsx("div", { className: "sb-pblock", children: /* @__PURE__ */ jsx(
+            PriceBlock,
+            {
+              statusText,
+              statusTone,
+              prices: unit.card_prices ?? null,
+              strings: c
+            }
+          ) }),
           /* @__PURE__ */ jsx(Deposit, { unit, locale })
         ] }),
         /* @__PURE__ */ jsxs("div", { className: "sb-mp-actions", children: [
@@ -5848,8 +5860,9 @@ function TrimCompare({ eyebrow }) {
     /* @__PURE__ */ jsx("div", { className: "sb-mp-cmps", style: { ["--n"]: Math.min(versions.length, 3) }, children: versions.map((v) => {
       const name = trimLabel(v.trim, t.baseTrim);
       const cp = v.unit.card_prices;
-      const range = cp ? `${formatBahtCeil(cp.per_day_min)}${cp.per_day_min === cp.per_day_max ? "" : ` \u2013 ${formatBahtCeil(cp.per_day_max)}`}\xA0\u0E3F` : null;
-      const month = cp?.quotes.find((q) => q.days === 30);
+      const view = cp ? cardPriceView(cp) : null;
+      const dayPrice = view ? `${formatBahtCeil(view.dayPrice)}\xA0\u0E3F` : null;
+      const term = view?.best ?? null;
       const free = v.availableCount > 0 ? t.freeNow : v.unit.free_from ? t.freeFrom(formatCardDate(v.unit.free_from, locale)) : t.busy;
       const seats = seatsValue(v);
       const on = selected?.key === v.key;
@@ -5865,19 +5878,22 @@ function TrimCompare({ eyebrow }) {
               ] }),
               /* @__PURE__ */ jsx("b", { children: seats })
             ] }) : null,
-            range ? /* @__PURE__ */ jsxs("li", { children: [
+            dayPrice ? /* @__PURE__ */ jsxs("li", { children: [
               /* @__PURE__ */ jsxs("span", { children: [
                 /* @__PURE__ */ jsx(PageIcon, { name: "calendar" }),
                 t.perDayRow
               ] }),
-              /* @__PURE__ */ jsx("b", { children: range })
+              /* @__PURE__ */ jsx("b", { children: dayPrice })
             ] }) : null,
-            month ? /* @__PURE__ */ jsxs("li", { children: [
+            term ? /* @__PURE__ */ jsxs("li", { children: [
               /* @__PURE__ */ jsxs("span", { children: [
                 /* @__PURE__ */ jsx(PageIcon, { name: "timer" }),
-                t.monthRow
+                t.days(term.days)
               ] }),
-              /* @__PURE__ */ jsx("b", { children: `${formatBahtCeil(month.total)}\xA0\u0E3F` })
+              /* @__PURE__ */ jsxs("b", { children: [
+                `${formatBahtCeil(term.total)}\xA0\u0E3F`,
+                term.discountPct > 0 ? /* @__PURE__ */ jsx("em", { className: "sb-mp-cmp__off", children: `\u2212${term.discountPct}%` }) : null
+              ] })
             ] }) : null,
             /* @__PURE__ */ jsxs("li", { children: [
               /* @__PURE__ */ jsxs("span", { children: [
@@ -5963,7 +5979,6 @@ function CategoryHeader({
   currentSlug
 }) {
   const t = PAGE_STRINGS[locale];
-  const from = cheapestModel(models);
   const freeToday = models.filter((m) => m.available_today_count > 0).length;
   const pool = sectionModels ?? models;
   const chips = categories.filter((c) => c.is_published && c.section === section && c.slug).map((c) => ({ c, count: pool.filter((m) => m.category?.id === c.id).length })).filter((x) => x.count > 0);
@@ -5975,14 +5990,6 @@ function CategoryHeader({
         /* @__PURE__ */ jsx(PageIcon, { name: "car" }),
         t.modelsCount(models.length)
       ] }),
-      from ? /* @__PURE__ */ jsxs("li", { children: [
-        /* @__PURE__ */ jsx(PageIcon, { name: "calendar" }),
-        /* @__PURE__ */ jsxs("span", { children: [
-          `${t.from} `,
-          /* @__PURE__ */ jsx("b", { children: `${from.price}\xA0\u0E3F` }),
-          ` ${t.statsPrice(from.minDays)}`
-        ] })
-      ] }) : null,
       freeToday > 0 ? /* @__PURE__ */ jsxs("li", { children: [
         /* @__PURE__ */ jsx(PageIcon, { name: "check" }),
         t.statsFree(freeToday)
@@ -6006,36 +6013,39 @@ function CategoryHeader({
     }) }) : null
   ] }) });
 }
-function MobileBookingBar({ telegramUrl: tgRaw }) {
+function MobileBookingBar({
+  telegramUrl: tgRaw,
+  whatsappUrl: waRaw
+}) {
   const page = useModelPage();
   const telegramUrl = safeHref(tgRaw);
+  const whatsappUrl = safeHref(waRaw);
   if (!page || !page.selected) return null;
-  const { locale, selected, openBooking } = page;
+  const { locale, openBooking } = page;
   const t = PAGE_STRINGS[locale];
-  const price = versionPrice(selected.unit);
   return /* @__PURE__ */ jsxs(Fragment, { children: [
     /* @__PURE__ */ jsx("div", { className: "sb-mp-mbar-spacer", "aria-hidden": "true" }),
     /* @__PURE__ */ jsxs("div", { className: "sb-mp-mbar", children: [
-      /* @__PURE__ */ jsx("div", { children: price.from ? /* @__PURE__ */ jsxs(Fragment, { children: [
-        /* @__PURE__ */ jsxs("span", { children: [
-          t.from,
-          " "
-        ] }),
-        /* @__PURE__ */ jsx("b", { children: `${price.from}\xA0\u0E3F` }),
-        /* @__PURE__ */ jsxs("span", { children: [
-          " ",
-          t.perDay
-        ] })
-      ] }) : /* @__PURE__ */ jsx("span", { children: t.onRequest }) }),
       telegramUrl ? /* @__PURE__ */ jsx(
         "a",
         {
-          className: "sb-mp-mbar__tg",
+          className: "sb-mp-mbar__ic sb-mp-mbar__tg",
           href: telegramUrl,
           target: "_blank",
           rel: "noopener noreferrer",
           "aria-label": "Telegram",
           children: /* @__PURE__ */ jsx(ContactIcon, { kind: "telegram", className: "sb-mp-ic" })
+        }
+      ) : null,
+      whatsappUrl ? /* @__PURE__ */ jsx(
+        "a",
+        {
+          className: "sb-mp-mbar__ic sb-mp-mbar__wa",
+          href: whatsappUrl,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          "aria-label": "WhatsApp",
+          children: /* @__PURE__ */ jsx(ContactIcon, { kind: "whatsapp", className: "sb-mp-ic" })
         }
       ) : null,
       /* @__PURE__ */ jsxs("button", { type: "button", className: "sb-btn", onClick: openBooking, children: [
@@ -6097,12 +6107,11 @@ var MORE_AFTER = 3;
 function SectionHeading({ locale, section, category, models, id }) {
   const t = PAGE_STRINGS[locale];
   const label = categoryLabel(category, locale);
-  const from = cheapestModel(models);
   const more = models.length > MORE_AFTER && category.is_published && Boolean(category.slug);
   return /* @__PURE__ */ jsxs("div", { className: "sb-mc-group__head", children: [
     /* @__PURE__ */ jsxs("h2", { className: "sb-mc-h2", id, children: [
       label,
-      /* @__PURE__ */ jsx("span", { children: t.groupStats(models.length, from?.price ?? null) })
+      /* @__PURE__ */ jsx("span", { children: t.modelsCount(models.length) })
     ] }),
     more ? /* @__PURE__ */ jsxs("a", { className: "sb-mc-more", href: `/${locale}/${section}/${category.slug}`, children: [
       t.allOf(label, models.length),
@@ -6119,4 +6128,4 @@ function SectionGroup({ locale, section, category, models, showMoreTitle = true,
   ] });
 }
 
-export { AboutPromo, Breadcrumbs, STRINGS3 as CATALOG_STRINGS, CardPriceOverlay, CardTitle, CategoryAbout, CategoryHeader, ContactIcon, FeatureCards, Footer, Hero, LanguageSwitcher, LeadForm, MODEL_HERO_ID, MapContacts, MobileBookingBar, ModelGrid, ModelHero, ModelOverview, ModelPageProvider, PAGE_STRINGS, PriceGrid, ReviewsCarousel, RichText, SeasonPrices, SectionGroup, SectionHeading, SiteHeader, SpecGroups, StatCounters, TermsAccordion, TrimCompare, VehicleBookingModal, VehicleCard, VehicleCatalog, buildSpecRows, buildVersions, categoryLabel, cheapestModel, defaultVersion, formatBahtCeil, formatCardDate, formatDayPrice, formatMoney, groupVehicles, isCurrentSeason, orderCatalogCards, periodLabel, pickRepresentative, puckConfig, seasonLabel, splitParagraphs, trimLabel, useModelPage, vehicleGroupKey, vehicleModelHref, versionPrice, versionSubtitle, withLinkBase };
+export { AboutPromo, Breadcrumbs, STRINGS3 as CATALOG_STRINGS, CardPriceOverlay, CardTitle, CategoryAbout, CategoryHeader, ContactIcon, FeatureCards, Footer, Hero, LanguageSwitcher, LeadForm, MODEL_HERO_ID, MapContacts, MobileBookingBar, ModelGrid, ModelHero, ModelOverview, ModelPageProvider, PAGE_STRINGS, PriceBlock, PriceGrid, ReviewsCarousel, RichText, SeasonPrices, SectionGroup, SectionHeading, SiteHeader, SpecGroups, StatCounters, TermsAccordion, TrimCompare, VehicleBookingModal, VehicleCard, VehicleCatalog, buildSpecRows, buildVersions, categoryLabel, defaultVersion, formatBahtCeil, formatCardDate, formatDayPrice, formatMoney, groupVehicles, isCurrentSeason, orderCatalogCards, periodLabel, pickRepresentative, puckConfig, seasonLabel, splitParagraphs, trimLabel, useModelPage, vehicleGroupKey, vehicleModelHref, versionSubtitle, withLinkBase };

@@ -1,12 +1,5 @@
 import { pluralDays } from '../blocks/catalog/dates';
 
-/** ru «от 1 дня / от 3 дней / от 21 дня» — genitive after «от». */
-function fromDaysRu(n: number): string {
-  const a = Math.abs(n) % 10;
-  const b = Math.abs(n) % 100;
-  return `${n} ${a === 1 && b !== 11 ? 'дня' : 'дней'}`;
-}
-
 function pluralRu(n: number, one: string, few: string, many: string): string {
   const a = Math.abs(n) % 10;
   const b = Math.abs(n) % 100;
@@ -21,16 +14,6 @@ export const PAGE_STRINGS = {
     baseTrim: 'Базовая',
     trims: 'Комплектации',
     seatsCount: (n: number) => pluralRu(n, 'место', 'места', 'мест'),
-    from: 'от',
-    perDay: '/ сутки',
-    priceNote: (minDays: number | null, maxDay: string | null) =>
-      [
-        minDays && minDays > 1 ? `при аренде от ${fromDaysRu(minDays)}` : null,
-        maxDay ? `за 1 день — ${maxDay} ฿` : null,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    onRequest: 'Цена по запросу',
     days: (n: number) => pluralDays(n, 'ru'),
     deposit: 'Депозит',
     or: 'или',
@@ -58,7 +41,6 @@ export const PAGE_STRINGS = {
     groupBody: 'Кузов и салон',
     seatsRow: 'Мест',
     perDayRow: 'В сутки',
-    monthRow: '30 дней',
     freeRow: 'Свободна',
     freeNow: 'сейчас',
     freeFrom: (date: string) => `с ${date}`,
@@ -66,15 +48,11 @@ export const PAGE_STRINGS = {
     choose: 'Выбрать',
     chosen: 'Выбрана',
     modelsCount: (n: number) => pluralRu(n, 'модель', 'модели', 'моделей'),
-    statsPrice: (minDays: number | null) =>
-      `/ сутки${minDays && minDays > 1 ? ` при аренде от ${fromDaysRu(minDays)}` : ''}`,
     statsFree: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'свободна' : 'свободны'} сегодня`,
     categories: 'Категории',
     seasonPrices: 'Цены по сезонам',
     helpTitle: 'Поможем выбрать',
     helpText: 'Расскажите, сколько вас и куда планируете ездить, — подберём машину и пришлём свободные даты.',
-    groupStats: (n: number, price: string | null) =>
-      [pluralRu(n, 'модель', 'модели', 'моделей'), price ? `от ${price} ฿` : null].filter(Boolean).join(' · '),
     allOf: (_label: string, n: number) => `Смотреть все · ${n}`,
     moreModels: 'Ещё модели',
   },
@@ -83,16 +61,6 @@ export const PAGE_STRINGS = {
     baseTrim: 'Standard',
     trims: 'Trims',
     seatsCount: (n: number) => `${n} ${n === 1 ? 'seat' : 'seats'}`,
-    from: 'from',
-    perDay: '/ day',
-    priceNote: (minDays: number | null, maxDay: string | null) =>
-      [
-        minDays && minDays > 1 ? `for rentals of ${minDays}+ days` : null,
-        maxDay ? `1 day — ${maxDay} ฿` : null,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    onRequest: 'Price on request',
     days: (n: number) => pluralDays(n, 'en'),
     deposit: 'Deposit',
     or: 'or',
@@ -120,7 +88,6 @@ export const PAGE_STRINGS = {
     groupBody: 'Body and interior',
     seatsRow: 'Seats',
     perDayRow: 'Per day',
-    monthRow: '30 days',
     freeRow: 'Available',
     freeNow: 'now',
     freeFrom: (date: string) => `from ${date}`,
@@ -128,15 +95,11 @@ export const PAGE_STRINGS = {
     choose: 'Choose',
     chosen: 'Chosen',
     modelsCount: (n: number) => `${n} ${n === 1 ? 'model' : 'models'}`,
-    statsPrice: (minDays: number | null) =>
-      `/ day${minDays && minDays > 1 ? ` for rentals of ${minDays}+ days` : ''}`,
     statsFree: (n: number) => `${n} available today`,
     categories: 'Categories',
     seasonPrices: 'Prices by season',
     helpTitle: 'Need help choosing?',
     helpText: 'Tell us how many of you there are and where you plan to go — we will suggest a car and send free dates.',
-    groupStats: (n: number, price: string | null) =>
-      [`${n} ${n === 1 ? 'model' : 'models'}`, price ? `from ${price} ฿` : null].filter(Boolean).join(' · '),
     allOf: (_label: string, n: number) => `See all · ${n}`,
     moreModels: 'More models',
   },

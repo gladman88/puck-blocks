@@ -1682,7 +1682,7 @@ button.sb-lang__flag {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: calc(12 * var(--sb-vcard-u));
+  gap: calc(17 * var(--sb-vcard-u));
   pointer-events: none;
 }
 .sb-vcard__over > * {
@@ -1751,12 +1751,9 @@ button.sb-lang__flag {
   color: #fff;
 }
 .sb-vcard__range b {
-  font-size: calc(17 * var(--sb-vcard-u));
+  font-size: calc(22 * var(--sb-vcard-u));
   font-weight: 700;
   white-space: nowrap;
-  color: #fff;
-}
-.sb-vcard__range b span {
   color: var(--sb-accent);
 }
 .sb-vcard__from small {
@@ -1801,7 +1798,7 @@ button.sb-lang__flag {
 }
 .sb-vcard__tiles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(var(--sb-vcard-n, 3), minmax(0, 1fr));
   gap: calc(8 * var(--sb-vcard-u));
 }
 .sb-vcard__tile {
@@ -1836,7 +1833,7 @@ button.sb-lang__flag {
 }
 /* Size step for the whole row by its longest sum (CardPriceOverlay). */
 .sb-vcard__tiles--l .sb-vcard__tile-sum {
-  font-size: calc(17 * var(--sb-vcard-u));
+  font-size: calc(16 * var(--sb-vcard-u));
   letter-spacing: -0.02em;
 }
 .sb-vcard__tiles--xl .sb-vcard__tile-sum {
@@ -1848,8 +1845,8 @@ button.sb-lang__flag {
 }
 .sb-vcard__flag {
   position: absolute;
-  top: calc(-9 * var(--sb-vcard-u));
-  right: calc(8 * var(--sb-vcard-u));
+  top: calc(-13 * var(--sb-vcard-u));
+  right: calc(6 * var(--sb-vcard-u));
   padding: calc(2 * var(--sb-vcard-u)) calc(7 * var(--sb-vcard-u));
   border-radius: 999px;
   font-size: calc(10.5 * var(--sb-vcard-u));
@@ -1857,6 +1854,52 @@ button.sb-lang__flag {
   letter-spacing: 0.02em;
   color: var(--sb-accent-ink);
   background: var(--sb-accent);
+}
+/* A discount on a term that is not the last: dark with a thin yellow ring. */
+.sb-vcard__tile:not(.sb-vcard__tile--best) .sb-vcard__flag {
+  color: var(--sb-accent);
+  background: #2a2410;
+  box-shadow: inset 0 0 0 1px rgba(255, 204, 51, 0.5);
+}
+/* The price block outside the photo (model page hero): in the flow, on the
+   page's own background. */
+.sb-pblock {
+  --sb-vcard-u: 1.08px;
+  --sb-vcard-anim: 0.2s;
+  position: static;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.sb-pblock .sb-vcard__status,
+.sb-pblock .sb-vcard__range {
+  text-shadow: none;
+}
+.sb-pblock .sb-vcard__st {
+  flex-wrap: wrap;
+}
+.sb-pblock .sb-vcard__range b {
+  font-size: 30px;
+}
+.sb-pblock .sb-vcard__tile {
+  background: rgba(255, 255, 255, 0.02);
+}
+.sb-pblock .sb-vcard__tile--best {
+  background: rgba(255, 204, 51, 0.08);
+}
+@media (max-width: 680px) {
+  .sb-pblock {
+    --sb-vcard-u: 0.95px;
+  }
+}
+/* 320–360px: status and price stay on one line, «128 000 ฿» inside its tile. */
+@media (max-width: 360px) {
+  .sb-pblock {
+    --sb-vcard-u: 0.82px;
+  }
+  .sb-pblock .sb-vcard__range b {
+    font-size: 24px;
+  }
 }
 .sb-vcard__body {
   display: flex;
@@ -2999,6 +3042,98 @@ button.sb-lang__flag {
 .sb-pgrid__legend b {
   font-weight: 600;
   color: var(--sb-text);
+}
+/* Phone (≤640px): the table is replaced by a one-season list; CSS only. */
+.sb-pgrid__list {
+  display: none;
+}
+@media (max-width: 640px) {
+  .sb-pgrid__wrap,
+  .sb-pgrid > .sb-pgrid__legend {
+    display: none;
+  }
+  .sb-pgrid__list {
+    display: block;
+  }
+}
+.sb-pgrid__seasons {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.sb-pgrid__seasons button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+.sb-pgrid__unit {
+  margin: 14px 0 0;
+  font-size: 12px;
+  text-align: right;
+  color: var(--sb-text-muted);
+}
+.sb-pgrid__seasons button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--sb-border);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sb-text-strong);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sb-pgrid__seasons button[aria-pressed='true'] {
+  border-color: var(--sb-accent);
+  background: rgba(255, 204, 51, 0.12);
+}
+.sb-pgrid__season {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sb-text-strong);
+}
+.sb-pgrid__season small {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #7d7d7d;
+}
+.sb-pgrid__rows {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.sb-pgrid__rows li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--sb-border);
+  font-size: 15px;
+  color: var(--sb-text-strong);
+}
+.sb-pgrid__rows li span {
+  flex: 1;
+}
+.sb-pgrid__rows li em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sb-text-muted);
+}
+.sb-pgrid__rows li b {
+  min-width: 84px;
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sb-pgrid__rows li.is-best b {
+  color: var(--sb-accent);
 }
 .sb-vd__section-label {
   /* Same look as .sb-vd__lab — every section of the window is headed alike. */
@@ -4638,117 +4773,6 @@ div.sb-acc__item-photo {
   flex-direction: column;
   gap: 12px;
 }
-.sb-mp-price-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.sb-mp-price {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-}
-.sb-mp-price b {
-  font-size: 36px;
-  line-height: 1;
-  font-weight: 800;
-  color: var(--sb-accent);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-.sb-mp-price__from,
-.sb-mp-price__unit {
-  font-size: 14px;
-  color: var(--sb-text-muted);
-  font-weight: 500;
-}
-.sb-mp-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #7ee2a8;
-  background: rgba(34, 197, 94, 0.08);
-  border: 1px solid rgba(34, 197, 94, 0.2);
-  border-radius: var(--sb-radius-pill);
-  padding: 5px 11px;
-}
-.sb-mp-status i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
-}
-.sb-mp-status--soon {
-  color: var(--sb-accent);
-  background: var(--sb-accent-soft);
-  border-color: var(--sb-accent-line);
-}
-.sb-mp-status--soon i {
-  box-shadow: 0 0 0 3px rgba(255, 204, 51, 0.15);
-}
-.sb-mp-status--busy {
-  color: var(--sb-text-muted);
-  background: rgba(255, 255, 255, 0.04);
-  border-color: var(--sb-line);
-}
-.sb-mp-status--busy i {
-  box-shadow: none;
-}
-.sb-mp-price__note {
-  margin: -4px 0 2px;
-  font-size: 12.5px;
-  color: var(--sb-text-muted);
-}
-.sb-mp-tilerow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.sb-mp-tile {
-  position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  padding: 11px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  background: rgba(255, 255, 255, 0.02);
-}
-.sb-mp-tile span {
-  font-size: 12px;
-  color: var(--sb-text-muted);
-}
-.sb-mp-tile b {
-  font-size: 16px;
-  color: var(--sb-text-strong);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.sb-mp-tile--best {
-  border-color: var(--sb-accent);
-  background: var(--sb-accent-soft);
-}
-.sb-mp-tile--best b {
-  color: var(--sb-accent);
-}
-.sb-mp-tile em {
-  position: absolute;
-  top: -9px;
-  right: 10px;
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 700;
-  background: var(--sb-accent);
-  color: var(--sb-accent-ink);
-  border-radius: var(--sb-radius-pill);
-  padding: 1px 7px;
-}
 .sb-mp-deposit {
   display: flex;
   flex-wrap: wrap;
@@ -5066,6 +5090,16 @@ div.sb-acc__item-photo {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+.sb-mp-cmp__off {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: var(--sb-radius-pill);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sb-accent-ink);
+  background: var(--sb-accent);
+}
 .sb-mp-cmp .sb-mp-btn-ghost {
   margin-top: auto;
 }
@@ -5320,9 +5354,6 @@ div.sb-acc__item-photo {
     padding: 20px;
     border-radius: 20px;
   }
-  .sb-mp-price b {
-    font-size: 32px;
-  }
   .sb-mp-specs,
   .sb-mp-cmps {
     grid-template-columns: 1fr;
@@ -5385,7 +5416,7 @@ div.sb-acc__item-photo {
     bottom: 0;
     z-index: 50;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     box-sizing: border-box;
     max-width: 100vw;
     padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px))
@@ -5394,45 +5425,38 @@ div.sb-acc__item-photo {
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--sb-line);
   }
-  /* The price takes what is left and wraps («/ сутки» to the next line);
-     the buttons never shrink — the bar is never wider than the screen. */
-  .sb-mp-mbar > div {
-    flex: 1 1 auto;
-    min-width: 0;
-    line-height: 1.25;
-  }
-  .sb-mp-mbar b {
-    font-size: clamp(16px, 4.9vw, 19px);
-    color: var(--sb-accent);
-    white-space: nowrap;
-  }
-  .sb-mp-mbar span {
-    font-size: 12px;
-    color: var(--sb-text-muted);
-  }
-  .sb-mp-mbar__tg {
+  /* Round Telegram / WhatsApp (only with a link) and «Забронировать» over the
+     rest; nothing is wider than the screen down to 320px. */
+  .sb-mp-mbar__ic {
     width: 46px;
     height: 46px;
     flex: none;
     border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, 0.17);
-    background: rgba(34, 158, 217, 0.1);
-    color: #4cb8ec;
     display: grid;
     place-items: center;
-    margin-left: auto;
   }
-  .sb-mp-mbar__tg .sb-mp-ic {
+  .sb-mp-mbar__tg {
+    background: rgba(34, 158, 217, 0.1);
+    color: #4cb8ec;
+  }
+  .sb-mp-mbar__wa {
+    background: rgba(37, 211, 102, 0.1);
+    color: #25d366;
+  }
+  .sb-mp-mbar__ic:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .sb-mp-mbar__ic .sb-mp-ic {
     width: 20px;
     height: 20px;
   }
   .sb-mp-mbar .sb-btn {
-    flex: none;
+    flex: 1 1 0;
+    min-width: 0;
     margin: 0;
-    padding: 12px 20px;
+    padding: 12px 12px;
     white-space: nowrap;
-  }
-  .sb-mp-mbar > .sb-btn:nth-child(2) {
-    margin-left: auto;
   }
 }

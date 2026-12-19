@@ -59,10 +59,11 @@ function unit(over: Partial<CatalogModelUnit> = {}): CatalogModelUnit {
     card_prices: {
       per_day_min: '4333.33',
       per_day_max: '7000.00',
+      day_price: '7000.00',
       quotes: [
-        { days: 7, total: '42000.00' },
-        { days: 14, total: '77000.00' },
-        { days: 30, total: '130000.00' },
+        { days: 7, total: '42000.00', discount_pct: 14 },
+        { days: 14, total: '77000.00', discount_pct: 21 },
+        { days: 30, total: '130000.00', discount_pct: 38 },
       ],
       month_discount_pct: 38,
     },
@@ -169,11 +170,11 @@ describe('trims', () => {
     renderPage(model([busyBase, freePremium]));
     fireEvent.click(screen.getByRole('button', { name: /Базовая/ }));
     expect(screen.getByRole('button', { name: /Базовая/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(document.querySelector('.sb-mp-status')?.textContent).toBe('Освободится 15 декабря');
-    expect(document.querySelector('.sb-mp-status')?.className).toContain('sb-mp-status--soon');
+    expect(document.querySelector('.sb-vcard__status')?.textContent).toBe('Освободится 15 декабря');
+    expect(document.querySelector('.sb-vcard__status')?.className).toContain('sb-vcard__status--free');
     fireEvent.click(screen.getByRole('button', { name: /Premium/ }));
-    expect(document.querySelector('.sb-mp-status')?.textContent).toBe('Свободна сейчас');
-    expect(document.querySelector('.sb-mp-status')?.className).toBe('sb-mp-status');
+    expect(document.querySelector('.sb-vcard__status')?.textContent).toBe('Свободна сейчас');
+    expect(document.querySelector('.sb-vcard__status')?.className).toContain('sb-vcard__status--available');
   });
 });
 
@@ -193,25 +194,28 @@ describe('ModelHero', () => {
     expect(screen.queryByRole('group', { name: 'Комплектации' })).toBeNull();
   });
 
-  it('price «от N ฿ / сутки» with the rental condition and the 1-day price', () => {
+  it('one 1-day price without «от», terms with badges, the shared PriceBlock', () => {
     renderPage(model([freePremium]));
-    expect(document.querySelector('.sb-mp-price b')?.textContent).toBe(`4 334${NB}฿`);
-    expect(document.querySelector('.sb-mp-price__note')?.textContent).toBe(
-      `при аренде от 28 дней · за 1 день — 7 000${NB}฿`,
-    );
-    const tiles = Array.from(document.querySelectorAll('.sb-mp-tile')).map((t) => t.textContent);
-    expect(tiles).toEqual([`7 дней42 000${NB}฿`, `14 дней77 000${NB}฿`, `−38%30 дней130 000${NB}฿`]);
+    const block = document.querySelector('.sb-mp-book .sb-pblock')!;
+    expect(block).not.toBeNull();
+    expect(block.querySelector('.sb-vcard__range small')?.textContent).toBe('в сутки');
+    expect(block.querySelector('.sb-vcard__range b')?.textContent).toBe(`7 000${NB}฿`);
+    expect(block.textContent).not.toMatch(/\bот\b/);
+    expect(document.querySelector('.sb-mp-price, .sb-mp-price__note, .sb-mp-tile')).toBeNull();
+    const tiles = Array.from(block.querySelectorAll('.sb-vcard__tile')).map((t) => t.textContent);
+    expect(tiles).toEqual([
+      `−14%7 дней42 000${NB}฿`,
+      `−21%14 дней77 000${NB}฿`,
+      `−38%30 дней130 000${NB}฿`,
+    ]);
+    expect(block.querySelector('.sb-vcard__tile--best .sb-vcard__tile-days')?.textContent).toBe('30 дней');
     expect(document.querySelector('.sb-mp-deposit')?.textContent).toBe(`Депозит30 000${NB}฿или 1 000${NB}USD`);
   });
 
-  it('the rental condition is the unit\'s `price_from_min_days` from the backend, not the season table', () => {
-    renderPage(model([unit({ id: 'p1', price_from_min_days: 7 })], { price_from_min_days: 28 }));
-    expect(document.querySelector('.sb-mp-price__note')?.textContent).toBe(
-      `при аренде от 7 дней · за 1 день — 7 000${NB}฿`,
-    );
-    cleanup();
-    renderPage(model([unit({ id: 'p1', price_from_min_days: null })]));
-    expect(document.querySelector('.sb-mp-price__note')?.textContent).toBe(`за 1 день — 7 000${NB}฿`);
+  it('no card_prices: «по запросу» in the same block, no tiles', () => {
+    renderPage(model([unit({ card_prices: null })]));
+    expect(document.querySelector('.sb-pblock .sb-vcard__range')?.textContent).toBe('по запросу');
+    expect(document.querySelector('.sb-pblock .sb-vcard__tiles')).toBeNull();
   });
 
   it('unsafe ask links are dropped — no button', () => {
@@ -258,18 +262,21 @@ describe('ModelHero', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Zeekr 009 rental in Phuket');
     expect(screen.getByRole('button', { name: /Standard/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Book$/ })).toBeTruthy();
-    expect(document.querySelector('.sb-mp-price__note')?.textContent).toBe(
-      `for rentals of 28+ days · 1 day — 7 000${NB}฿`,
-    );
+    expect(document.querySelector('.sb-pblock .sb-vcard__range')?.textContent).toBe(`per day7 000${NB}฿`);
+    expect(Array.from(document.querySelectorAll('.sb-pblock .sb-vcard__tile-days')).map((d) => d.textContent)).toEqual([
+      '7 days',
+      '14 days',
+      '30 days',
+    ]);
     expect(screen.getByText('Ask a question')).toBeTruthy();
     expect(Array.from(document.querySelectorAll('.sb-mp-trust li')).map((li) => li.textContent)).toEqual([
       'Delivery in 2 hours',
       'Official rental contract',
       'Support in Russian and English',
     ]);
-    expect(document.querySelector('.sb-mp-status')?.textContent).toBe('Available now');
+    expect(document.querySelector('.sb-vcard__status')?.textContent).toBe('Available now');
     fireEvent.click(screen.getByRole('button', { name: /Standard/ }));
-    expect(document.querySelector('.sb-mp-status')?.textContent).toBe('Free from 15 December');
+    expect(document.querySelector('.sb-vcard__status')?.textContent).toBe('Free from 15 December');
   });
 });
 
@@ -345,7 +352,10 @@ describe('TrimCompare', () => {
     const cards = document.querySelectorAll('.sb-mp-cmp');
     expect(cards).toHaveLength(2);
     expect(within(cards[1] as HTMLElement).getByText('с 15 дек.')).toBeTruthy();
-    expect(Array.from(cards[0].querySelectorAll('li b')).map((b) => b.textContent)).toContain(`4 334 – 7 000${NB}฿`);
+    expect(Array.from(cards[0].querySelectorAll('li b')).map((b) => b.textContent)).toContain(`7 000${NB}฿`);
+    // Last term of the trim with its sum and badge, instead of a fixed «30 дней».
+    const rows = Array.from(cards[0].querySelectorAll('li')).map((li) => li.textContent);
+    expect(rows).toContain(`30 дней130 000${NB}฿−38%`);
     fireEvent.click(within(cards[1] as HTMLElement).getByRole('button', { name: 'Выбрать' }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
     const seg = screen.getByRole('group', { name: 'Комплектации' });
@@ -404,24 +414,46 @@ describe('SeasonPrices', () => {
 });
 
 describe('MobileBookingBar', () => {
-  it('price of the chosen trim, Telegram, «Забронировать» opens the window', () => {
-    renderPage(model([freePremium]), 'ru', <MobileBookingBar telegramUrl="https://t.me/x" />);
-    const bar = document.querySelector('.sb-mp-mbar') as HTMLElement;
-    expect(bar.textContent).toContain(`4 334${NB}฿`);
-    expect(within(bar).getByRole('link', { name: 'Telegram' }).getAttribute('href')).toBe('https://t.me/x');
-    fireEvent.click(within(bar).getByRole('button', { name: /Забронировать/ }));
+  const bar = () => document.querySelector('.sb-mp-mbar') as HTMLElement;
+
+  it('Telegram and WhatsApp round buttons, no price, «Забронировать» opens the window', () => {
+    renderPage(
+      model([freePremium]),
+      'ru',
+      <MobileBookingBar telegramUrl="https://t.me/x" whatsappUrl="https://wa.me/1" />,
+    );
+    expect(bar().textContent).not.toContain('฿');
+    expect(within(bar()).getByRole('link', { name: 'Telegram' }).getAttribute('href')).toBe('https://t.me/x');
+    expect(within(bar()).getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toBe('https://wa.me/1');
+    fireEvent.click(within(bar()).getByRole('button', { name: /Забронировать/ }));
     expect(document.querySelector('.sb-modal')).not.toBeNull();
   });
 
-  it('unsafe Telegram link — no button', () => {
-    renderPage(model([freePremium]), 'ru', <MobileBookingBar telegramUrl="javascript:alert(1)" />);
-    const bar = document.querySelector('.sb-mp-mbar') as HTMLElement;
-    expect(within(bar).queryByRole('link')).toBeNull();
-    expect(within(bar).getByRole('button', { name: /Забронировать/ })).toBeTruthy();
+  it('one link — one circle', () => {
+    renderPage(model([freePremium]), 'ru', <MobileBookingBar whatsappUrl="https://wa.me/1" />);
+    expect(within(bar()).queryByRole('link', { name: 'Telegram' })).toBeNull();
+    expect(within(bar()).getAllByRole('link')).toHaveLength(1);
+    expect(within(bar()).getByRole('link', { name: 'WhatsApp' })).toBeTruthy();
+  });
+
+  it('no links (or unsafe ones) — no circles, only the button', () => {
+    renderPage(
+      model([freePremium]),
+      'ru',
+      <MobileBookingBar telegramUrl="javascript:alert(1)" whatsappUrl=" " />,
+    );
+    expect(within(bar()).queryByRole('link')).toBeNull();
+    expect(within(bar()).getByRole('button', { name: /Забронировать/ })).toBeTruthy();
+  });
+
+  it('en strings', () => {
+    renderPage(model([freePremium]), 'en', <MobileBookingBar telegramUrl="https://t.me/x" />);
+    expect(within(bar()).getByRole('button', { name: /^Book$/ })).toBeTruthy();
   });
 });
 
 function catVehicle(over: Partial<CatalogVehicle>): CatalogVehicle {
+  const day = `${over.min_price_per_day ?? 1000}.00`;
   return {
     id: 'v',
     display_name: 'X',
@@ -436,7 +468,7 @@ function catVehicle(over: Partial<CatalogVehicle>): CatalogVehicle {
     is_available: true,
     free_from: null,
     free_from_time: null,
-    card_prices: null,
+    card_prices: { per_day_min: day, per_day_max: day, day_price: day, quotes: [], month_discount_pct: 0 },
     vehicle_model: null,
     trim: '',
     ...over,
@@ -556,7 +588,7 @@ describe('CategoryHeader', () => {
     );
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Аренда электромобилей на Пхукете');
     const stats = Array.from(document.querySelectorAll('.sb-mc-stats li')).map((li) => li.textContent);
-    expect(stats).toEqual(['2 модели', `от 934${NB}฿ / сутки при аренде от 28 дней`, '1 свободна сегодня']);
+    expect(stats).toEqual(['2 модели', '1 свободна сегодня']);
     const chips = within(screen.getByRole('navigation', { name: 'Категории' })).getAllByRole('link');
     expect(chips.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Электрокары2', '/ru/cars/electric'],
@@ -569,7 +601,7 @@ describe('CategoryHeader', () => {
   it('en strings', () => {
     render(<CategoryHeader locale="en" section="cars" h1="EV rental in Phuket" models={models} categories={categories} />);
     const stats = Array.from(document.querySelectorAll('.sb-mc-stats li')).map((li) => li.textContent);
-    expect(stats).toEqual(['4 models', `from 934${NB}฿ / day for rentals of 28+ days`, '3 available today']);
+    expect(stats).toEqual(['4 models', '3 available today']);
     expect(screen.getByRole('link', { name: /EVs/ }).getAttribute('href')).toBe('/en/cars/electric');
   });
 });
@@ -649,10 +681,10 @@ describe('SectionHeading', () => {
   });
   const four = [row('a', '1500.00'), row('b', '933.40'), row('c', '2000.00'), row('d', '1200.00')];
 
-  it('name, «N моделей · от X ฿» and «Все … · N» with more than three models', () => {
+  it('name, «N моделей» (no price) and «Все … · N» with more than three models', () => {
     render(<SectionHeading locale="ru" section="cars" category={category} models={four} />);
     const h2 = screen.getByRole('heading', { level: 2 });
-    expect(h2.textContent).toBe(`Электрокары4 модели · от 934${NB}฿`);
+    expect(h2.textContent).toBe('Электрокары4 модели');
     const more = screen.getByRole('link');
     expect(more.textContent).toBe('Смотреть все · 4');
     expect(more.getAttribute('href')).toBe('/ru/cars/electric');
@@ -660,7 +692,7 @@ describe('SectionHeading', () => {
 
   it('three models or fewer — no link; en strings', () => {
     render(<SectionHeading locale="en" section="cars" category={category} models={four.slice(0, 3)} />);
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(`EVs3 models · from 934${NB}฿`);
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('EVs3 models');
     expect(screen.queryByRole('link')).toBeNull();
     cleanup();
     render(<SectionHeading locale="en" section="cars" category={category} models={four} />);
@@ -718,7 +750,7 @@ describe('SectionGroup', () => {
     const groups = container.querySelectorAll('.sb-mc-group');
     expect(groups).toHaveLength(2);
     expect(groups[0].getAttribute('aria-labelledby')).toBe('g1');
-    expect(groups[0].querySelector('h2')?.textContent).toBe(`Электрокары1 модель · от 1 000${NB}฿`);
+    expect(groups[0].querySelector('h2')?.textContent).toBe('Электрокары1 модель');
     expect(groups[0].querySelector('.cards')).not.toBeNull();
     expect(groups[1].querySelector('h2')?.textContent).toBe('Ещё модели');
     cleanup();

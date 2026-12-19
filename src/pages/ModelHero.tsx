@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { ContactIcon } from '../components/ContactIcon';
 import { safeHref } from '../sanitize';
 import { STRINGS as CATALOG_STRINGS, categoryLabel } from '../blocks/VehicleCatalog';
-import { formatBahtCeil, formatMoney } from '../blocks/catalog/price';
+import { PriceBlock, type CardStatusTone } from '../blocks/catalog/CardPriceOverlay';
+import { formatMoney } from '../blocks/catalog/price';
 import { buildSpecRows } from '../blocks/catalog/specs';
 import { Breadcrumbs } from './Breadcrumbs';
 import { IconBadge, PageIcon, type PageIconName } from './icons';
-import { formatLongDate, versionPrice } from './model';
+import { formatLongDate } from './model';
 import { useModelPage } from './ModelPageContext';
 import { PAGE_STRINGS } from './strings';
 import { TrimSwitcher } from './TrimSwitcher';
@@ -116,9 +117,9 @@ function Deposit({ unit, locale }: { unit: CatalogModelUnit; locale: 'ru' | 'en'
 
 /**
  * First screen of a model page (approved mockup): gallery on the left, the
- * booking card on the right — tags, h1, trim switcher, «from» price with its
- * rental condition, status, 7/14/30-day sums, deposit, «Забронировать» and
- * «Задать вопрос». Needs `ModelPageProvider`.
+ * booking card on the right — tags, h1, trim switcher, the shared price block
+ * (`PriceBlock`: status, 1-day price, terms with discounts), deposit,
+ * «Забронировать» and «Задать вопрос». Needs `ModelPageProvider`.
  */
 export function ModelHero({ crumbs = [], telegramUrl: tgRaw, whatsappUrl: waRaw }: ModelHeroProps) {
   const page = useModelPage();
@@ -137,17 +138,13 @@ export function ModelHero({ crumbs = [], telegramUrl: tgRaw, whatsappUrl: waRaw 
     rows.find((r) => r.key === 'body')?.value ?? null,
   ].filter((x): x is string => Boolean(x));
 
-  const price = versionPrice(unit);
-  const note = price.from ? t.priceNote(price.minDays, price.maxDay) : '';
   const available = selected.availableCount > 0;
   const statusText = available
     ? t.statusFree
     : unit.free_from
       ? t.statusFreesOn(formatLongDate(unit.free_from, locale))
       : c.busy;
-  const statusMod = available ? '' : unit.free_from ? ' sb-mp-status--soon' : ' sb-mp-status--busy';
-  const quotes = unit.card_prices?.quotes ?? [];
-  const discount = Math.round(unit.card_prices?.month_discount_pct ?? 0);
+  const statusTone: CardStatusTone = available ? 'available' : unit.free_from ? 'free' : 'busy';
 
   return (
     <section className="sb-section sb-mp-hero" id={MODEL_HERO_ID}>
@@ -171,38 +168,14 @@ export function ModelHero({ crumbs = [], telegramUrl: tgRaw, whatsappUrl: waRaw 
             </h1>
             <TrimSwitcher />
             <div className="sb-mp-book__body">
-              <div className="sb-mp-price-row">
-                {price.from ? (
-                  <p className="sb-mp-price">
-                    <span className="sb-mp-price__from">{t.from}</span>
-                    <b>{`${price.from} ฿`}</b>
-                    <span className="sb-mp-price__unit">{t.perDay}</span>
-                  </p>
-                ) : (
-                  <p className="sb-mp-price">
-                    <span className="sb-mp-price__from">{t.onRequest}</span>
-                  </p>
-                )}
-                <span className={`sb-mp-status${statusMod}`}>
-                  <i aria-hidden="true" />
-                  {statusText}
-                </span>
+              <div className="sb-pblock">
+                <PriceBlock
+                  statusText={statusText}
+                  statusTone={statusTone}
+                  prices={unit.card_prices ?? null}
+                  strings={c}
+                />
               </div>
-              {note ? <p className="sb-mp-price__note">{note}</p> : null}
-              {quotes.length > 0 ? (
-                <div className="sb-mp-tilerow">
-                  {quotes.map((q) => {
-                    const best = q.days === 30;
-                    return (
-                      <div key={q.days} className={`sb-mp-tile${best ? ' sb-mp-tile--best' : ''}`}>
-                        {best && discount > 0 ? <em>{`−${discount}%`}</em> : null}
-                        <span>{t.days(q.days)}</span>
-                        <b>{`${formatBahtCeil(q.total)} ฿`}</b>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : null}
               <Deposit unit={unit} locale={locale} />
             </div>
             <div className="sb-mp-actions">

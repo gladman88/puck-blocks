@@ -4,10 +4,12 @@ import { StrictMode } from 'react';
 import {
   VehicleCatalog,
   categoryLabel,
+  dayPriceOf,
   groupVehicles,
   orderCatalogCards,
   pickRepresentative,
   vehicleModelHref,
+  type CardPrices,
   type CatalogVehicle,
 } from './VehicleCatalog';
 
@@ -80,7 +82,7 @@ describe('VehicleCatalog', () => {
     expect(container.querySelector('article.sb-vcard')).not.toBeNull();
     expect(container.querySelector('.sb-vcard__open')?.tagName).toBe('BUTTON');
     expect(container.querySelector('a')).toBeNull();
-    expect(container.textContent).toContain('5\u00a0000');
+    expect(container.textContent).toContain('по запросу');
     expect(container.querySelector('.sb-vcard__status--available')?.textContent).toContain('Свободно сегодня');
   });
 
@@ -314,7 +316,7 @@ describe('VehicleCatalog — SSR preload via puck metadata (catalogPreload)', ()
       <VehicleCatalog vehicleType="car" puck={{ metadata: { catalogPreload: preload } }} />,
     );
     expect(html).toContain('BMW Z4');
-    expect(html).toContain('5\u00a0000');
+    expect(html).toContain('по запросу');
     expect(html).not.toContain('Загрузка…');
   });
 
@@ -492,6 +494,45 @@ describe('groupVehicles / pickRepresentative (one rule for the home catalog and 
 
     const allBusy = groupVehicles([u('x', { is_available: false, free_from: '2026-12-01' })]);
     expect(allBusy[0].vehicle).toMatchObject({ is_available: false, free_from: '2026-12-01' });
+  });
+});
+
+describe('dayPriceOf', () => {
+  const cp = (over: Record<string, unknown>) =>
+    ({ per_day_min: '1000', per_day_max: '3000', quotes: [], month_discount_pct: 0, ...over }) as CardPrices;
+  it('day_price, else per_day_max, else min_price_per_day, else Infinity', () => {
+    expect(dayPriceOf({ min_price_per_day: 500, card_prices: cp({ day_price: '2500.00' }) })).toBe(2500);
+    expect(dayPriceOf({ min_price_per_day: 500, card_prices: cp({}) })).toBe(3000);
+    expect(dayPriceOf({ min_price_per_day: 500 })).toBe(500);
+    // «По запросу» on the card — the hidden cheapest tariff does not count.
+    expect(dayPriceOf({ min_price_per_day: 500, card_prices: null })).toBe(Infinity);
+    expect(dayPriceOf({ min_price_per_day: null })).toBe(Infinity);
+  });
+  it('cards order by the shown 1-day price, not by the cheapest tariff', () => {
+    const card = (id: string, min: number, day: string) => ({
+      id,
+      vehicle: { min_price_per_day: min, card_prices: cp({ day_price: day }) },
+      availableCount: 1,
+    });
+    const out = orderCatalogCards([card('a', 100, '9000'), card('b', 900, '4000')]);
+    expect(out.map((c) => c.id)).toEqual(['b', 'a']);
+  });
+});
+
+describe('a unit with an incomplete price list (card_prices null)', () => {
+  const cp = { per_day_min: '5000', per_day_max: '9000', day_price: '9000', quotes: [], month_discount_pct: 0 };
+  it('does not stand for a model whose sibling has the prices', () => {
+    const u = (id: string, min: number, card_prices: CardPrices | null) =>
+      ({ id, is_available: true, free_from: null, min_price_per_day: min, card_prices });
+    expect(pickRepresentative([u('partial', 4667, null), u('full', 5000, cp)]).id).toBe('full');
+    expect(pickRepresentative([u('a', 4667, null), u('b', 4000, null)]).id).toBe('b');
+  });
+  it('goes after the priced cards', () => {
+    const out = orderCatalogCards([
+      { id: 'request', vehicle: { min_price_per_day: 1900, card_prices: null }, availableCount: 1 },
+      { id: 'priced', vehicle: { min_price_per_day: 5000, card_prices: cp }, availableCount: 1 },
+    ]);
+    expect(out.map((c) => c.id)).toEqual(['priced', 'request']);
   });
 });
 

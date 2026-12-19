@@ -6,10 +6,7 @@ import { useCopiedToast } from './useCopiedToast';
 
 /** Card strings — a subset of `STRINGS` in VehicleCatalog.tsx (ru + en there). */
 export interface VehicleCardStrings {
-  from: string;
-  /** «฿/день» — unit of the from-price fallback (no `card_prices`). */
-  perDayUnit: string;
-  /** «в сутки» — caption of the per-day range. */
+  /** «в сутки» — caption of the 1-day price. */
   perDay: string;
   onRequest: string;
   busy: string;
@@ -72,7 +69,7 @@ export function formatCardDate(iso: string, locale: 'ru' | 'en'): string {
 
 /**
  * Catalog card (approved 2026-11-04): 4:5 photo with the name on top and
- * «status — per-day range» + 7/14/30-day sums at the bottom, then a strip with
+ * «status — 1-day price» + the category's terms at the bottom, then a strip with
  * «Забронировать» and «Поделиться». Every size scales with the card width
  * (container queries, `--sb-vcard-u` in styles.css). Prices come from the
  * server (`card_prices`) — no arithmetic here.
@@ -144,7 +141,6 @@ export function VehicleCard({
             statusText={statusText}
             statusTone={statusTone}
             prices={v.card_prices ?? null}
-            minPricePerDay={v.min_price_per_day}
             strings={t}
             dimmed={shown}
             statusSlot={

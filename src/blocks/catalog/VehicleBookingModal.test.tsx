@@ -2089,7 +2089,7 @@ describe('VehicleBookingModal — vehicle window (detail)', () => {
     }
   });
 
-  it('detail shows hero with status, range and 7/14/30', async () => {
+  it('detail shows hero with status, 1-day price and 7/14/30', async () => {
     renderModal(fullDetail, 'ru');
     await screen.findByText('BMW Z4');
     const hero = document.querySelector('.sb-vd__hero')!;
@@ -2098,7 +2098,7 @@ describe('VehicleBookingModal — vehicle window (detail)', () => {
     expect(hero.querySelector('.sb-vcard__status--available')?.textContent).toBe('Свободна сейчас');
     const range = hero.querySelector('.sb-vcard__range')!;
     expect(range.querySelector('small')?.textContent).toBe('в сутки');
-    expect(range.querySelector('b')?.textContent).toBe(`1${NB}834 – 2${NB}200${NB}฿`);
+    expect(range.querySelector('b')?.textContent).toBe(`2${NB}200${NB}฿`);
     expect(Array.from(hero.querySelectorAll('.sb-vcard__tile-sum')).map((n) => n.textContent)).toEqual([
       `12${NB}600${NB}฿`,
       `23${NB}800${NB}฿`,
@@ -2116,13 +2116,13 @@ describe('VehicleBookingModal — vehicle window (detail)', () => {
     expect(document.querySelector('.sb-vd__meta-row')).toBeNull();
   });
 
-  it('busy without a return date and no card prices: plain status, from-price', async () => {
+  it('busy without a return date and no card prices: plain status, on request', async () => {
     renderModal({ ...baseDetail, is_available: false, free_from: null }, 'en');
     await screen.findByText('BMW Z4');
     const status = document.querySelector('.sb-vd__hero .sb-vcard__status')!;
     expect(status.textContent).toBe('Busy');
     expect(status.className).toBe('sb-vcard__status');
-    expect(document.querySelector('.sb-vd__hero .sb-vcard__range')?.textContent).toBe('from 5\u00a0000 ฿/day');
+    expect(document.querySelector('.sb-vd__hero .sb-vcard__range')?.textContent).toBe('on request');
     expect(document.querySelector('.sb-vd__hero .sb-vcard__tiles')).toBeNull();
   });
 

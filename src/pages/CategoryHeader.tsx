@@ -1,7 +1,6 @@
 import { categoryLabel } from '../blocks/VehicleCatalog';
 import { Breadcrumbs } from './Breadcrumbs';
 import { PageIcon } from './icons';
-import { cheapestModel } from './model';
 import { PAGE_STRINGS } from './strings';
 import type { CatalogCategoryPage, CatalogModelPage, Crumb } from './types';
 
@@ -23,7 +22,7 @@ export interface CategoryHeaderProps {
 
 /**
  * Top of a category / type page: breadcrumbs, h1 (wraps balanced, never cut), the
- * figures line (models · from N ฿/day for M+ days · free today) and a row of
+ * figures line (models · free today) and a row of
  * links to the PUBLISHED categories of the section with model counters.
  */
 export function CategoryHeader({
@@ -37,7 +36,6 @@ export function CategoryHeader({
   currentSlug,
 }: CategoryHeaderProps) {
   const t = PAGE_STRINGS[locale];
-  const from = cheapestModel(models);
   const freeToday = models.filter((m) => m.available_today_count > 0).length;
   const pool = sectionModels ?? models;
   const chips = categories
@@ -55,16 +53,6 @@ export function CategoryHeader({
             <PageIcon name="car" />
             {t.modelsCount(models.length)}
           </li>
-          {from ? (
-            <li>
-              <PageIcon name="calendar" />
-              <span>
-                {`${t.from} `}
-                <b>{`${from.price} ฿`}</b>
-                {` ${t.statsPrice(from.minDays)}`}
-              </span>
-            </li>
-          ) : null}
           {freeToday > 0 ? (
             <li>
               <PageIcon name="check" />
